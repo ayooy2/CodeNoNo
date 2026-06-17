@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeNoNo · 项目看板</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg: #fafafa;
+      --surface: #fff;
+      --border: #e5e7eb;
+      --text: #1a1a1a;
+      --text-2: #6b7280;
+      --text-3: #9ca3af;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 24px;
+    }
+
+    /* ===== Header ===== */
+    .header {
+      margin-bottom: 40px;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      color: var(--text-2);
+      font-size: 14px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-green::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+    /* ===== Stats ===== */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .stat-num {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      color: var(--text);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    /* ===== Progress ===== */
+    .progress-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 32px;
+    }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .progress-row span:first-child { font-weight: 600; font-size: 14px; }
+    .progress-row span:last-child { font-size: 13px; color: var(--accent); font-weight: 600; }
+
+    .bar-track {
+      height: 6px;
+      background: #f3f4f6;
+      border-radius: 3px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width .4s ease;
+    }
+
+    /* ===== Section ===== */
+    .section { margin-bottom: 32px; }
+    .section-head {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    /* ===== File tree ===== */
+    .tree-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .tree-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 52px 200px;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 13px;
+      transition: background .1s;
+    }
+
+    .tree-row:last-child { border-bottom: none; }
+    .tree-row:hover { background: #f9fafb; }
+
+    .tree-row .ico { text-align: center; font-size: 15px; }
+
+    .tree-row .name {
+      font-family: 'JetBrains Mono', 'Cascadia Code', monospace;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .tree-row .name-f { color: var(--text); }
+    .tree-row .name-d { color: var(--accent); }
+    .tree-row .name-main { color: var(--green); }
+
+    .tree-row .ext {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .ext-py { background: var(--green-soft); color: var(--green); }
+    .ext-html { background: var(--amber-soft); color: var(--amber); }
+    .ext-json { background: var(--purple-soft); color: var(--purple); }
+    .ext-bat { background: #f0f9ff; color: #0284c7; }
+    .ext-gif { background: #fdf2f8; color: #db2777; }
+    .ext-txt { background: #f3f4f6; color: var(--text-2); }
+    .ext-png { background: #fdf2f8; color: #db2777; }
+    .ext-dir { background: #f3f4f6; color: var(--text-3); }
+
+    .tree-row .desc {
+      color: var(--text-3);
+      font-size: 12px;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .depth-1 .name { padding-left: 0; }
+    .depth-2 .name { padding-left: 20px; }
+    .depth-3 .name { padding-left: 40px; }
+
+    /* ===== Feature table ===== */
+    .feat-table {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      border-collapse: collapse;
+    }
+
+    .feat-table th {
+      text-align: left;
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      background: #f9fafb;
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .feat-table td {
+      padding: 10px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .feat-table tr:last-child td { border-bottom: none; }
+    .feat-table tr:hover td { background: #fafafa; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tag-done { background: var(--green-soft); color: var(--green); }
+    .tag-todo { background: #f3f4f6; color: var(--text-3); }
+
+    /* ===== Anim grid ===== */
+    .anim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .anim-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 8px 12px;
+      text-align: center;
+    }
+
+    .anim-card img {
+      width: 64px;
+      height: 70px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 8px;
+    }
+
+    .anim-card .n {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .anim-card .d {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    /* ===== Changelog ===== */
+    .log-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .log-entry {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 16px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .log-entry:last-child { border-bottom: none; }
+
+    .log-time {
+      font-size: 12px;
+      color: var(--text-3);
+      font-weight: 500;
+      padding-top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .log-body h3 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .log-body p {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    .log-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .lt-new { background: var(--accent-soft); color: var(--accent); }
+    .lt-fix { background: var(--red-soft); color: var(--red); }
+    .lt-opt { background: var(--amber-soft); color: var(--amber); }
+    .lt-ref { background: var(--purple-soft); color: var(--purple); }
+
+    /* ===== Footer ===== */
+    .footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-3);
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .tree-row { grid-template-columns: 28px 1fr 48px; }
+      .tree-row .desc { display: none; }
+      .anim-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-row">
+      <div>
+        <h1>CodeNoNo 桌宠</h1>
+        <p>基于 Dqd02/CodeX_Pet_NoNo · Python + PyQt5 · 最后更新 2026-06-16</p>
+      </div>
+      <span class="pill pill-green">开发中</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num">9</div>
+      <div class="stat-label">动画状态</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">13</div>
+      <div class="stat-label">已实现功能</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">~420</div>
+      <div class="stat-label">代码行数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">1</div>
+      <div class="stat-label">核心文件</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-card">
+    <div class="progress-row">
+      <span>总体进度</span>
+      <span>65%</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" style="width:65%"></div>
+    </div>
+  </div>
+
+  <!-- File Structure -->
+  <div class="section">
+    <div class="section-head">文件结构</div>
+    <div class="tree-card">
+
+      <div class="tree-row depth-1">
+        <span class="ico">📂</span>
+        <span class="name name-d">E:/Aup/desktop pet/</span>
+        <span class="ext ext-dir">root</span>
+        <span class="desc">项目根目录</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-main">main.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">主程序 · 窗口 / 动画 / 拖拽 / 遮挡 / 气泡</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-main">launcher.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">调试启动器 · 日志面板 / 状态监控</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🌐</span>
+        <span class="name name-f">project.html</span>
+        <span class="ext ext-html">.html</span>
+        <span class="desc">项目进度看板（本文件）</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">generate_sprites.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">动画生成器 · Pillow 生成像素风 GIF</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">⚙️</span>
+        <span class="name name-f">config.json</span>
+        <span class="ext ext-json">.json</span>
+        <span class="desc">配置文件</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">📋</span>
+        <span class="name name-f">requirements.txt</span>
+        <span class="ext ext-txt">.txt</span>
+        <span class="desc">Python 依赖</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">⚡</span>
+        <span class="name name-f">build.bat</span>
+        <span class="ext ext-bat">.bat</span>
+        <span class="desc">PyInstaller 打包脚本</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">▶️</span>
+        <span class="name name-f">start.bat</span>
+        <span class="ext ext-bat">.bat</span>
+        <span class="desc">启动脚本</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">📂</span>
+        <span class="name name-d">assets/</span>
+        <span class="ext ext-dir">dir</span>
+        <span class="desc">资源目录</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">📂</span>
+        <span class="name name-d">images/</span>
+        <span class="ext ext-dir">dir</span>
+        <span class="desc">GIF 动画 · 9 个状态</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">idle.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">默认悬浮</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">walk.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">向右移动</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">angry.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">向左移动</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">wave.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">招手</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">play.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">跳跃</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">sad.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">失败</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">think.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">等待</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">happy.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">处理中</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">eat.gif</span>
+        <span class="ext ext-gif">.gif</span>
+        <span class="desc">检查</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">📂</span>
+        <span class="name name-d">resources/</span>
+        <span class="ext ext-dir">dir</span>
+        <span class="desc">CodeNoNo 原始资源</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🖼️</span>
+        <span class="name name-f">contact-sheet.png</span>
+        <span class="ext ext-png">.png</span>
+        <span class="desc">精灵总览图</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">📂</span>
+        <span class="name name-d">previews/</span>
+        <span class="ext ext-dir">dir</span>
+        <span class="desc">9 个预览 GIF</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-main">gesture.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">手势识别 · YOLOv8 手部检测 + OpenCV 凸缺陷</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">📂</span>
+        <span class="name name-d">data/</span>
+        <span class="ext ext-dir">dir</span>
+        <span class="desc">运行时数据</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Features -->
+  <div class="section">
+    <div class="section-head">功能清单</div>
+    <table class="feat-table">
+      <thead>
+        <tr><th>功能</th><th>实现方式</th><th>状态</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>透明无边框窗口</td><td>FramelessWindowHint + TranslucentBackground</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>GIF 动画播放</td><td>QMovie + QLabel · 9 种状态</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>右键长按拖动</td><td>mousePress/Move/Release · 偏移量跟随</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>拖动方向动画</td><td>dx 计算 · running-left / running-right</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>左键点击跳跃</td><td>点击 → jumping · 2s 后回 idle</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>随机原地动作</td><td>15s 触发 · 播放两遍后回 idle</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>八方向遮挡检测</td><td>availableGeometry · 超 1/3 判定隐藏</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>被遮挡静止</td><td>隐藏时不触发随机动作</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>聊天气泡</td><td>ChatBubble 独立窗口 · 深色 + 青色</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>气泡位置自适应</td><td>左→右 · 右→左 · 中→上</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>右键菜单</td><td>状态切换 + 说话测试 + 退出</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>手势识别</td><td>YOLOv8 手部检测 + OpenCV 凸缺陷 · QThread</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>手势召唤移动</td><td>QTimer 逐帧移动到屏幕中上方</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>音效系统</td><td>待集成</td><td><span class="tag tag-todo">待做</span></td></tr>
+        <tr><td>皮肤切换</td><td>待集成</td><td><span class="tag tag-todo">待做</span></td></tr>
+        <tr><td>AI 对话集成</td><td>待集成</td><td><span class="tag tag-todo">待做</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Animations -->
+  <div class="section">
+    <div class="section-head">动画状态</div>
+    <div class="anim-grid">
+      <div class="anim-card"><img src="assets/images/idle.gif" alt=""><div class="n">idle</div><div class="d">默认悬浮</div></div>
+      <div class="anim-card"><img src="assets/images/walk.gif" alt=""><div class="n">run-right</div><div class="d">向右移动</div></div>
+      <div class="anim-card"><img src="assets/images/angry.gif" alt=""><div class="n">run-left</div><div class="d">向左移动</div></div>
+      <div class="anim-card"><img src="assets/images/wave.gif" alt=""><div class="n">waving</div><div class="d">招手</div></div>
+      <div class="anim-card"><img src="assets/images/play.gif" alt=""><div class="n">jumping</div><div class="d">跳跃</div></div>
+      <div class="anim-card"><img src="assets/images/sad.gif" alt=""><div class="n">failed</div><div class="d">失败</div></div>
+      <div class="anim-card"><img src="assets/images/think.gif" alt=""><div class="n">waiting</div><div class="d">等待</div></div>
+      <div class="anim-card"><img src="assets/images/happy.gif" alt=""><div class="n">running</div><div class="d">处理中</div></div>
+      <div class="anim-card"><img src="assets/images/eat.gif" alt=""><div class="n">review</div><div class="d">检查</div></div>
+    </div>
+  </div>
+
+  <!-- Changelog -->
+  <div class="section">
+    <div class="section-head">更新日志</div>
+    <div class="log-card">
+
+      <div class="log-entry">
+        <div class="log-time">06-17<br>00:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-opt">优化</span>YOLOv8 手部检测替代纯肤色检测</h3>
+          <p>原方案纯 OpenCV 肤色检测，人脸/脖子会误触发。改为 YOLOv8 检测 person 区域 → 裁剪上半身 → OpenCV 凸缺陷分析。
+             YOLO 不可用时 fallback 到肤色检测。人脸不再触发。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>23:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>手势识别 + 手势召唤</h3>
+          <p>gesture.py 模块，OpenCV 肤色检测 + 凸缺陷判断张开/握拳。QThread 独立线程。
+             张开→握拳触发桌宠跑到屏幕中上方等待指示。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>22:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-opt">优化</span>动画播放逻辑 + 文件结构可视化</h3>
+          <p>随机动作改为播放两遍后回 idle，用 frameChanged 信号计数。project.html 文件结构改为卡片式布局。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>21:30</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>聊天气泡系统</h3>
+          <p>ChatBubble 组件，根据桌宠位置自动调整弹出方向。深色背景 + 青色边框，3 秒淡出。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>21:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-opt">优化</span>八方向遮挡检测</h3>
+          <p>从底部单方向升级为八方向检测。随机动作间隔调整为 15 秒。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>20:30</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>遮挡静止 + 拖出恢复</h3>
+          <p>被遮挡时保持 idle 静止，拖出来后恢复随机动作。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>20:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-ref">重构</span>禁止自动移动</h3>
+          <p>删除自动行走，左右移动动画仅在拖动时触发。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>19:30</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>右键拖动方向动画</h3>
+          <p>右键拖动时根据 dx 方向切换 running-left/right，松开回 idle。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>19:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-ref">重构</span>重写为 CodeNoNo 风格</h3>
+          <p>删除复杂功能，按 CodeX_Pet_NoNo 风格重写。单文件 ~420 行，缩放 2/3。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>18:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>导入 CodeNoNo 动画</h3>
+          <p>从 Dqd02/CodeX_Pet_NoNo 下载 9 个 GIF 和 contact-sheet.png。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
+        <div class="log-time">06-16<br>17:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>初始版本</h3>
+          <p>Python + PyQt5 基础框架。透明窗口、GIF 动画、拖拽、右键菜单、属性系统。</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    CodeNoNo Desktop Pet · Based on Dqd02/CodeX_Pet_NoNo · Python + PyQt5
+  </div>
+
+</div>
+</body>
+</html>

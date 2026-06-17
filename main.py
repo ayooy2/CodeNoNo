@@ -1,0 +1,438 @@
+"""
+CodeNoNo 桌宠
+右键长按拖动 · 八方向遮挡检测 · 聊天气泡 · 手势识别
+"""
+
+import sys
+import random
+from pathlib import Path
+from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox
+from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon
+from PyQt5.QtCore import Qt, QTimer, QSize, QRect, QPoint
+
+from gesture import GestureDetector
+
+
+# ==================== 状态定义 ====================
+
+STATES = {
+    "idle":          {"gif": "idle.gif",          "desc": "默认悬浮"},
+    "running-right": {"gif": "walk.gif",          "desc": "向右移动"},
+    "running-left":  {"gif": "angry.gif",         "desc": "向左移动"},
+    "waving":        {"gif": "wave.gif",          "desc": "招手"},
+    "jumping":       {"gif": "play.gif",          "desc": "跳跃"},
+    "failed":        {"gif": "sad.gif",           "desc": "失败"},
+    "waiting":       {"gif": "think.gif",         "desc": "等待"},
+    "running":       {"gif": "happy.gif",         "desc": "处理中"},
+    "review":        {"gif": "eat.gif",           "desc": "检查"},
+}
+
+IDLE_STATES = ["idle", "waving", "jumping", "failed", "waiting", "running", "review"]
+
+TEST_MESSAGES = [
+    "你好呀！", "喵～", "今天天气不错", "在写代码吗？",
+    "记得休息一下哦", "加油！", "有什么需要帮忙的吗？", "我在这里陪你～",
+]
+
+
+class ChatBubble(QWidget):
+    """聊天气泡"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.message = ""
+        self.opacity = 1.0
+        self.direction = "top"
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+
+        self.hide_timer = QTimer()
+        self.hide_timer.setSingleShot(True)
+        self.hide_timer.timeout.connect(self.start_fade)
+
+        self.fade_timer = QTimer()
+        self.fade_timer.timeout.connect(self.fade_out)
+
+    def show_message(self, text, pet_x, pet_y, pet_w, pet_h, duration=3000):
+        self.message = text
+        self.opacity = 1.0
+
+        screen = QApplication.primaryScreen().availableGeometry()
+        pet_center_x = pet_x + pet_w / 2
+
+        if pet_center_x < screen.left() + screen.width() * 0.3:
+            self.direction = "right"
+        elif pet_center_x > screen.left() + screen.width() * 0.7:
+            self.direction = "left"
+        else:
+            self.direction = "top"
+
+        text_width = max(80, min(len(text) * 14 + 30, 200))
+        bubble_w = text_width + 20
+        bubble_h = 40
+
+        if self.direction == "top":
+            bx = pet_x + pet_w / 2 - bubble_w / 2
+            by = pet_y - bubble_h - 12
+        elif self.direction == "right":
+            bx = pet_x + pet_w + 8
+            by = pet_y + pet_h / 2 - bubble_h / 2
+        else:
+            bx = pet_x - bubble_w - 8
+            by = pet_y + pet_h / 2 - bubble_h / 2
+
+        bx = max(screen.left(), min(bx, screen.right() - bubble_w))
+        by = max(screen.top(), min(by, screen.bottom() - bubble_h))
+
+        self.setGeometry(int(bx), int(by), bubble_w, bubble_h)
+        self.show()
+        self.update()
+        self.hide_timer.start(duration)
+
+    def start_fade(self):
+        self.fade_timer.start(30)
+
+    def fade_out(self):
+        self.opacity -= 0.08
+        if self.opacity <= 0:
+            self.fade_timer.stop()
+            self.hide()
+            self.message = ""
+        else:
+            self.update()
+
+    def paintEvent(self, event):
+        if not self.message:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setOpacity(self.opacity)
+        w, h = self.width(), self.height()
+
+        painter.setBrush(QColor(30, 30, 30, 230))
+        painter.setPen(QPen(QColor(64, 202, 255), 1))
+        painter.drawRoundedRect(QRect(0, 0, w, h), 8, 8)
+
+        if self.direction == "top":
+            tri = QPolygon([QPoint(w//2-5, h), QPoint(w//2+5, h), QPoint(w//2, h+8)])
+        elif self.direction == "right":
+            tri = QPolygon([QPoint(0, h//2-5), QPoint(0, h//2+5), QPoint(-8, h//2)])
+        else:
+            tri = QPolygon([QPoint(w, h//2-5), QPoint(w, h//2+5), QPoint(w+8, h//2)])
+
+        painter.drawPolygon(tri)
+        painter.setPen(QColor(236, 246, 255))
+        painter.setFont(QFont("Microsoft YaHei", 10))
+        painter.drawText(QRect(0, 0, w, h), Qt.AlignCenter, self.message)
+        painter.end()
+
+
+class CodeNoNo(QWidget):
+    """CodeNoNo 桌宠"""
+
+    def __init__(self):
+        super().__init__()
+
+        self.base_path = Path(__file__).parent
+        self.gif_path = self.base_path / "assets" / "images"
+
+        self.setWindowFlags(
+            Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
+        )
+        self.setAttribute(Qt.WA_TranslucentBackground)
+
+        self.pet_w = 96
+        self.pet_h = 104
+        self.current_state = "idle"
+        self.current_movie = None
+
+        # 拖拽
+        self._right_dragging = False
+        self._right_drag_start = None
+        self._last_drag_pos = None
+        self._press_pos = None
+
+        # 遮挡
+        self._is_hidden = False
+
+        # 动画计数
+        self._play_count = 0
+        self._max_plays = 2
+        self._is_playing_action = False
+
+        # 手势召唤状态
+        self._gesture_calling = False
+        self._move_target = None
+        self._move_timer = QTimer()
+        self._move_timer.timeout.connect(self._move_step)
+        self._move_timer.start(16)  # ~60fps
+
+        self.init_ui()
+        self.movies = {}
+        self.load_movies()
+        self.set_state("idle")
+
+        self.bubble = ChatBubble()
+
+        screen = QApplication.primaryScreen().geometry()
+        self.move(screen.width() - 150, screen.height() - 200)
+
+        # 随机动作定时器
+        self.state_timer = QTimer()
+        self.state_timer.timeout.connect(self.start_random_action)
+        self.state_timer.start(15000)
+
+        # 手势检测
+        self.gesture = GestureDetector()
+        self.gesture.gesture_detected.connect(self.on_gesture_called)
+        self.gesture.gesture_status.connect(self.on_gesture_status)
+        self.gesture.start()
+
+    def init_ui(self):
+        self.resize(self.pet_w, self.pet_h)
+        self.label = QLabel(self)
+        self.label.setGeometry(0, 0, self.pet_w, self.pet_h)
+        self.label.setAlignment(Qt.AlignCenter)
+
+    def load_movies(self):
+        for state_name, info in STATES.items():
+            gif_file = self.gif_path / info["gif"]
+            if gif_file.exists():
+                movie = QMovie(str(gif_file))
+                movie.setScaledSize(QSize(self.pet_w, self.pet_h))
+                movie.frameChanged.connect(lambda f, s=state_name: self.on_frame_changed(s, f))
+                self.movies[state_name] = movie
+
+    def set_state(self, state_name, track_play=False):
+        if state_name not in self.movies:
+            return
+        if self.current_state == state_name and self.current_movie and self.current_movie.state() == QMovie.Running:
+            return
+        if self.current_movie:
+            self.current_movie.stop()
+
+        self.current_state = state_name
+        self.current_movie = self.movies[state_name]
+        self.label.setMovie(self.current_movie)
+        self.current_movie.start()
+
+        if track_play:
+            self._play_count = 0
+            self._is_playing_action = True
+        elif state_name == "idle":
+            self._play_count = 0
+            self._is_playing_action = False
+
+    def on_frame_changed(self, state_name, frame):
+        if not self._is_playing_action or state_name == "idle":
+            return
+        if state_name != self.current_state:
+            return
+        movie = self.movies.get(state_name)
+        if not movie:
+            return
+        if frame == 0:
+            self._play_count += 1
+            if self._play_count >= self._max_plays:
+                self._is_playing_action = False
+                self._play_count = 0
+                self.set_state("idle")
+
+    def start_random_action(self):
+        if self._right_dragging or self._is_playing_action or self._gesture_calling:
+            return
+        self.check_hidden()
+        if self._is_hidden:
+            if self.current_state != "idle":
+                self.set_state("idle")
+            return
+        choice = random.choice(IDLE_STATES)
+        if choice != "idle":
+            self.set_state(choice, track_play=True)
+
+    # ==================== 手势召唤 ====================
+
+    def on_gesture_called(self):
+        """收到手势召唤：跑到屏幕中上方"""
+        if self._gesture_calling:
+            return
+        self._gesture_calling = True
+        self._is_playing_action = False
+
+        screen = QApplication.primaryScreen().availableGeometry()
+        target_x = screen.left() + screen.width() // 2 - self.pet_w // 2
+        target_y = screen.top() + 20
+
+        self._move_target = QPoint(target_x, target_y)
+        self.show_chat("来了！")
+
+        # 判断方向
+        if target_x > self.x():
+            self.set_state("running-right")
+        else:
+            self.set_state("running-left")
+
+    def _move_step(self):
+        """每帧移动一小步（60fps）"""
+        if self._move_target is None:
+            return
+
+        cx, cy = self.x(), self.y()
+        tx, ty = self._move_target.x(), self._move_target.y()
+        dx = tx - cx
+        dy = ty - cy
+
+        # 到达判定
+        if abs(dx) < 4 and abs(dy) < 4:
+            self.move(tx, ty)
+            self._move_target = None
+            self.set_state("waiting")
+            self.show_chat("等待指示...")
+            self._gesture_calling = False
+            return
+
+        # 每帧移动距离
+        speed = 6
+        step_x = max(-speed, min(speed, dx))
+        step_y = max(-speed, min(speed, dy))
+        self.move(cx + step_x, cy + step_y)
+
+    def on_gesture_status(self, status):
+        """手势检测状态（调试用）"""
+        print(f"[Gesture] {status}")
+
+    # ==================== 交互 ====================
+
+    def show_chat(self, text, duration=3000):
+        self.bubble.show_message(text, self.x(), self.y(), self.pet_w, self.pet_h, duration)
+
+    def check_hidden(self):
+        screen = QApplication.primaryScreen().availableGeometry()
+        threshold_w = self.pet_w / 3
+        threshold_h = self.pet_h / 3
+
+        hidden_left   = max(0, screen.left() - self.x())
+        hidden_right  = max(0, self.x() + self.pet_w - screen.right())
+        hidden_top    = max(0, screen.top() - self.y())
+        hidden_bottom = max(0, self.y() + self.pet_h - screen.bottom())
+
+        is_hidden = (
+            hidden_left > threshold_w or hidden_right > threshold_w or
+            hidden_top > threshold_h or hidden_bottom > threshold_h
+        )
+
+        was_hidden = self._is_hidden
+        self._is_hidden = is_hidden
+        if was_hidden and not self._is_hidden:
+            self.set_state("idle")
+
+    # ==================== 鼠标事件 ====================
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.RightButton:
+            self._right_dragging = False
+            self._press_pos = event.globalPos()
+            self._right_drag_start = event.globalPos() - self.pos()
+            event.accept()
+        elif event.button() == Qt.LeftButton:
+            self._press_pos = event.globalPos()
+            event.accept()
+
+    def mouseMoveEvent(self, event):
+        if event.buttons() & Qt.RightButton and self._right_drag_start:
+            if not self._right_dragging:
+                self._right_dragging = True
+                self._is_playing_action = False
+                self._last_drag_pos = event.globalPos()
+
+            curr_pos = event.globalPos()
+            dx = curr_pos.x() - self._last_drag_pos.x()
+
+            if dx > 2 and self.current_state != "running-right":
+                self.set_state("running-right")
+            elif dx < -2 and self.current_state != "running-left":
+                self.set_state("running-left")
+
+            self._last_drag_pos = curr_pos
+            self.move(event.globalPos() - self._right_drag_start)
+            event.accept()
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.RightButton:
+            if self._right_dragging:
+                self._right_dragging = False
+                self.check_hidden()
+                self.set_state("idle")
+            else:
+                self.show_menu(event.globalPos())
+            self._right_drag_start = None
+            event.accept()
+        elif event.button() == Qt.LeftButton:
+            if self._press_pos:
+                diff = event.globalPos() - self._press_pos
+                if diff.manhattanLength() < 5:
+                    self.on_click()
+            self._press_pos = None
+            event.accept()
+
+    def on_click(self):
+        self.set_state("jumping")
+        QTimer.singleShot(2000, lambda: self.set_state("idle"))
+
+    def show_menu(self, pos):
+        menu = QMenu(self)
+        menu.setStyleSheet("""
+            QMenu {
+                background-color: #1e1e1e;
+                border: 1px solid #40caff;
+                border-radius: 6px;
+                padding: 6px;
+                color: #ecf6ff;
+                font-size: 13px;
+            }
+            QMenu::item { padding: 6px 20px; border-radius: 4px; }
+            QMenu::item:selected { background-color: rgba(64, 202, 255, 0.2); }
+            QMenu::separator { height: 1px; background: rgba(64, 202, 255, 0.2); margin: 4px 8px; }
+        """)
+
+        say_action = QAction("说话（测试）", self)
+        say_action.triggered.connect(lambda: self.show_chat(random.choice(TEST_MESSAGES)))
+        menu.addAction(say_action)
+
+        menu.addSeparator()
+
+        for state_name, info in STATES.items():
+            action = QAction(f"{info['desc']} ({state_name})", self)
+            action.triggered.connect(lambda checked, s=state_name: self.set_state(s))
+            menu.addAction(action)
+
+        menu.addSeparator()
+
+        quit_action = QAction("退出", self)
+        quit_action.triggered.connect(self.quit_app)
+        menu.addAction(quit_action)
+
+        menu.exec_(pos)
+
+    def quit_app(self):
+        reply = QMessageBox.question(
+            self, '退出', '确定要让 CodeNoNo 离开吗？',
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            self.gesture.stop()
+            QApplication.quit()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName("CodeNoNo")
+
+    pet = CodeNoNo()
+    pet.show()
+
+    sys.exit(app.exec_())
+
+
+if __name__ == "__main__":
+    main()

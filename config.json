@@ -1,0 +1,35 @@
+{
+    "pet_name": "超能NoNo",
+    "window_size": 200,
+    "auto_start": false,
+    "minimize_to_tray": false,
+    "drag_enabled": true,
+    "auto_move": true,
+    "opacity": 100,
+    "sound_enabled": true,
+    "sound_volume": 0.5,
+    "current_skin": "default",
+    "animations": {
+        "idle": "idle.gif",
+        "walk": "walk.gif",
+        "sleep": "sleep.gif",
+        "play": "play.gif",
+        "eat": "eat.gif",
+        "happy": "happy.gif",
+        "sad": "sad.gif",
+        "angry": "angry.gif",
+        "think": "think.gif",
+        "wave": "wave.gif"
+    },
+    "stats": {
+        "happiness": 80,
+        "energy": 100,
+        "hunger": 50
+    },
+    "timers": {
+        "state_change": 5000,
+        "stats_update": 30000,
+        "move_check": 100,
+        "talk_interval": 15000
+    }
+}
