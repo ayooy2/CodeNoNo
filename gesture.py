@@ -1,19 +1,39 @@
 """
-手势识别模块 - YOLOv8 + OpenCV 混合方案
-YOLOv8 检测手部区域 → OpenCV 分析手指状态
-人脸不会触发
+手势识别模块 - MediaPipe Hands (tasks API)
+直接检测 21 个手部关键点，判断张开/握拳
+人脸不会触发，无需肤色检测
 """
 
 import cv2
+import time
 import numpy as np
+import mediapipe as mp
+from mediapipe.tasks.python import vision, BaseOptions
 from collections import deque
 from PyQt5.QtCore import QThread, pyqtSignal
 
-try:
-    from ultralytics import YOLO
-    HAS_YOLO = True
-except ImportError:
-    HAS_YOLO = False
+# MediaPipe Hands 关键点索引
+WRIST = 0
+THUMB_CMC = 1
+THUMB_MCP = 2
+THUMB_IP = 3
+THUMB_TIP = 4
+INDEX_MCP = 5
+INDEX_PIP = 6
+INDEX_DIP = 7
+INDEX_TIP = 8
+MIDDLE_MCP = 9
+MIDDLE_PIP = 10
+MIDDLE_DIP = 11
+MIDDLE_TIP = 12
+RING_MCP = 13
+RING_PIP = 14
+RING_DIP = 15
+RING_TIP = 16
+PINKY_MCP = 17
+PINKY_PIP = 18
+PINKY_DIP = 19
+PINKY_TIP = 20
 
 
 class GestureDetector(QThread):
@@ -30,41 +50,65 @@ class GestureDetector(QThread):
         self._fist_count = 0
         self._cooldown = 0
 
-        self.OPEN_NEED = 3
-        self.FIST_NEED = 3
-        self.COOLDOWN = 15
+        self.OPEN_NEED = 3    # 连续 N 帧判定为张开
+        self.FIST_NEED = 3    # 连续 N 帧判定为握拳
+        self.COOLDOWN = 15    # 触发后冷却帧数
 
         # 投票平滑
         self._history = deque(maxlen=5)
 
-        # YOLOv8 手部检测模型
-        self.yolo_model = None
-        if HAS_YOLO:
-            try:
-                # 使用 yolov8n-pose 模型（轻量级，带关键点检测）
-                self.yolo_model = YOLO("yolov8n.pt")
-                self.gesture_status.emit("YOLOv8 模型已加载")
-            except Exception as e:
-                self.gesture_status.emit(f"YOLOv8 加载失败: {e}")
+        # MediaPipe HandLandmarker
+        self._init_mediapipe()
 
-        # OpenCV kernel
-        self._kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    def _init_mediapipe(self):
+        """初始化 MediaPipe HandLandmarker"""
+        try:
+            # 下载模型文件（如果不存在）
+            import os
+            model_path = os.path.join(os.path.dirname(__file__), "hand_landmarker.task")
+
+            if not os.path.exists(model_path):
+                # 使用内置模型路径或下载
+                import urllib.request
+                url = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task"
+                self.gesture_status.emit("正在下载手部检测模型...")
+                urllib.request.urlretrieve(url, model_path)
+                self.gesture_status.emit("模型下载完成")
+
+            base_options = BaseOptions(model_asset_path=model_path)
+            options = vision.HandLandmarkerOptions(
+                base_options=base_options,
+                running_mode=vision.RunningMode.VIDEO,
+                num_hands=1,
+                min_hand_detection_confidence=0.7,
+                min_hand_presence_confidence=0.5,
+                min_tracking_confidence=0.5
+            )
+            self.detector = vision.HandLandmarker.create_from_options(options)
+            self.gesture_status.emit("MediaPipe Hands 已加载")
+
+        except Exception as e:
+            self.gesture_status.emit(f"MediaPipe 初始化失败: {e}")
+            self.detector = None
 
     def run(self):
         self._running = True
         cap = cv2.VideoCapture(0)
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         cap.set(cv2.CAP_PROP_FPS, 30)
 
         if not cap.isOpened():
             self.gesture_status.emit("摄像头未找到")
             return
 
-        self.gesture_status.emit("手势检测已启动 (YOLOv8 + OpenCV)")
+        self.gesture_status.emit("手势检测已启动 (MediaPipe Hands)")
 
-        frame_idx = 0
         smooth_result = "none"
+        timestamp = 0
+        start_time = time.time()
+        window_closed = False
+        WINDOW_DURATION = 3  # 窗口显示秒数
 
         while self._running:
             ret, frame = cap.read()
@@ -72,151 +116,94 @@ class GestureDetector(QThread):
                 break
 
             frame = cv2.flip(frame, 1)
-            frame_idx += 1
+            timestamp += 33  # ~30fps
 
-            # YOLOv8 检测手部区域
-            hand_roi = self.detect_hand_roi(frame)
+            raw = "none"
 
-            if hand_roi is not None:
-                # 只对手部区域做 OpenCV 凸缺陷分析
-                raw = self.analyze_hand_gesture(hand_roi)
-            else:
-                raw = "none"
+            if self.detector:
+                # 转换为 MediaPipe Image
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+
+                # 检测
+                result = self.detector.detect_for_video(mp_image, timestamp)
+
+                if result.hand_landmarks and len(result.hand_landmarks) > 0:
+                    landmarks = result.hand_landmarks[0]
+                    raw = self.classify_gesture(landmarks)
+                    # 绘制关键点（调试用）
+                    self.draw_landmarks(frame, landmarks)
 
             self._history.append(raw)
             smooth_result = self._vote()
             self.update_state(smooth_result)
 
-            # 调试显示
-            cv2.putText(frame, f"raw:{raw} smooth:{smooth_result} st:{self._prev_state}",
-                        (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-            cv2.imshow("Gesture (q=close)", frame)
+            # 窗口显示（3秒后自动关闭）
+            if not window_closed:
+                elapsed = time.time() - start_time
+                if elapsed < WINDOW_DURATION:
+                    cv2.putText(frame, f"raw:{raw} smooth:{smooth_result} st:{self._prev_state}",
+                                (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+                    cv2.imshow("Gesture (q=close)", frame)
+                else:
+                    cv2.destroyAllWindows()
+                    window_closed = True
+                    self.gesture_status.emit("调试窗口已关闭，手势识别继续运行")
 
             if self._cooldown > 0:
                 self._cooldown -= 1
 
-            if cv2.waitKey(1) & 0xFF == ord('q'):
+            # 窗口关闭后只需等待一小段时间，不处理按键
+            if window_closed:
+                time.sleep(0.01)
+            elif cv2.waitKey(1) & 0xFF == ord('q'):
                 break
 
         cap.release()
         cv2.destroyAllWindows()
         self.gesture_status.emit("手势检测已停止")
 
-    def detect_hand_roi(self, frame):
-        """YOLOv8 检测手部区域，返回裁剪的手部图像"""
-        if self.yolo_model is None:
-            # YOLO 不可用时 fallback 到肤色检测
-            return self.fallback_hand_roi(frame)
+    def draw_landmarks(self, frame, landmarks):
+        """绘制手部关键点"""
+        h, w = frame.shape[:2]
+        for lm in landmarks:
+            x, y = int(lm.x * w), int(lm.y * h)
+            cv2.circle(frame, (x, y), 3, (0, 255, 0), -1)
 
-        try:
-            results = self.yolo_model(frame, verbose=False, conf=0.4)
+    def classify_gesture(self, landmarks):
+        """
+        根据关键点判断张开手/握拳
+        """
+        fingers_up = 0
 
-            for result in results:
-                if result.boxes is None:
-                    continue
+        # 大拇指：比较 x 坐标（水平伸展）
+        thumb_tip = landmarks[THUMB_TIP]
+        thumb_ip = landmarks[THUMB_IP]
+        thumb_mcp = landmarks[THUMB_MCP]
+        if abs(thumb_tip.x - thumb_mcp.x) > abs(thumb_ip.x - thumb_mcp.x):
+            fingers_up += 1
 
-                for box in result.boxes:
-                    cls_id = int(box.cls[0])
-                    cls_name = self.yolo_model.names[cls_id]
+        # 其他四指：比较 y 坐标（垂直伸展）
+        # 指尖 y < 关节 y = 手指朝上 = 伸直
+        tip_pairs = [
+            (INDEX_TIP, INDEX_PIP),
+            (MIDDLE_TIP, MIDDLE_PIP),
+            (RING_TIP, RING_PIP),
+            (PINKY_TIP, PINKY_PIP)
+        ]
+        for tip_id, pip_id in tip_pairs:
+            if landmarks[tip_id].y < landmarks[pip_id].y:
+                fingers_up += 1
 
-                    # YOLOv8 默认模型没有专门的 hand 类
-                    # 用 person 类的上半身区域来找手
-                    if cls_name == "person":
-                        x1, y1, x2, y2 = map(int, box.xyxy[0])
-                        # 裁剪上半身（手通常在这个区域）
-                        h = y2 - y1
-                        # 取上半部分 + 手臂区域
-                        roi_y1 = max(0, y1)
-                        roi_y2 = min(frame.shape[0], y1 + int(h * 0.7))
-                        roi_x1 = max(0, x1)
-                        roi_x2 = min(frame.shape[1], x2)
-
-                        roi = frame[roi_y1:roi_y2, roi_x1:roi_x2]
-                        if roi.size > 0:
-                            return roi
-
-        except Exception:
-            pass
-
-        return self.fallback_hand_roi(frame)
-
-    def fallback_hand_roi(self, frame):
-        """肤色检测 fallback：找最大的肤色区域"""
-        small = cv2.resize(frame, (160, 120))
-        hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
-
-        mask1 = cv2.inRange(hsv, np.array([0, 15, 60]), np.array([20, 255, 255]))
-        mask2 = cv2.inRange(hsv, np.array([160, 15, 60]), np.array([180, 255, 255]))
-        mask = cv2.bitwise_or(mask1, mask2)
-
-        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, self._kernel)
-        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, self._kernel)
-
-        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        if not contours:
-            return None
-
-        hand = max(contours, key=cv2.contourArea)
-        if cv2.contourArea(hand) < 600:
-            return None
-
-        # 裁剪手部区域
-        x, y, w, h = cv2.boundingRect(hand)
-        # 映射回原图坐标
-        scale_x = frame.shape[1] / 160
-        scale_y = frame.shape[0] / 120
-        x1 = max(0, int(x * scale_x) - 10)
-        y1 = max(0, int(y * scale_y) - 10)
-        x2 = min(frame.shape[1], int((x + w) * scale_x) + 10)
-        y2 = min(frame.shape[0], int((y + h) * scale_y) + 10)
-
-        roi = frame[y1:y2, x1:x2]
-        return roi if roi.size > 0 else None
-
-    def analyze_hand_gesture(self, hand_roi):
-        """对手部区域做凸缺陷分析，判断张开/握拳"""
-        small = cv2.resize(hand_roi, (120, 120))
-        hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
-
-        mask1 = cv2.inRange(hsv, np.array([0, 15, 60]), np.array([20, 255, 255]))
-        mask2 = cv2.inRange(hsv, np.array([160, 15, 60]), np.array([180, 255, 255]))
-        mask = cv2.bitwise_or(mask1, mask2)
-
-        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, self._kernel)
-        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, self._kernel)
-
-        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        if not contours:
-            return "none"
-
-        hand = max(contours, key=cv2.contourArea)
-        area = cv2.contourArea(hand)
-        if area < 500:
-            return "none"
-
-        hull = cv2.convexHull(hand)
-        hull_area = cv2.contourArea(hull)
-        solidity = area / hull_area if hull_area > 0 else 0
-
-        try:
-            hull_idx = cv2.convexHull(hand, returnPoints=False)
-            defects = cv2.convexityDefects(hand, hull_idx)
-        except cv2.error:
-            defects = None
-
-        defect_count = 0
-        if defects is not None:
-            for i in range(defects.shape[0]):
-                if defects[i, 0][3] > 2000:
-                    defect_count += 1
-
-        if defect_count >= 2 and solidity < 0.82:
+        # 判断
+        if fingers_up >= 4:
             return "open"
-        elif defect_count <= 1 and solidity > 0.78:
+        elif fingers_up <= 1:
             return "fist"
         return "none"
 
     def _vote(self):
+        """投票平滑"""
         if not self._history:
             return "none"
         counts = {"open": 0, "fist": 0, "none": 0}
@@ -225,6 +212,7 @@ class GestureDetector(QThread):
         return max(counts, key=counts.get)
 
     def update_state(self, gesture):
+        """状态机：张开手 → 握拳 = 触发"""
         if self._cooldown > 0:
             return
 
@@ -233,7 +221,7 @@ class GestureDetector(QThread):
             self._fist_count = 0
             if self._open_count >= self.OPEN_NEED:
                 if self._prev_state != "open":
-                    self.gesture_status.emit(">> open")
+                    self.gesture_status.emit(">> 检测到张开手")
                 self._prev_state = "open"
 
         elif gesture == "fist":
@@ -241,7 +229,7 @@ class GestureDetector(QThread):
                 self._fist_count += 1
                 if self._fist_count >= self.FIST_NEED:
                     self.gesture_detected.emit()
-                    self.gesture_status.emit("TRIGGER! open->fist")
+                    self.gesture_status.emit("触发！张开→握拳")
                     self._prev_state = "none"
                     self._open_count = 0
                     self._fist_count = 0

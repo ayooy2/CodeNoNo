@@ -167,6 +167,13 @@ class CodeNoNo(QWidget):
         self._move_timer.timeout.connect(self._move_step)
         self._move_timer.start(16)  # ~60fps
 
+        # 边缘回归：非边缘区域 8 秒后移动到最近竖向边缘
+        self._edge_margin = 50  # 边缘判定距离
+        self._edge_wait_ms = 8000  # 等待时间
+        self._edge_timer = QTimer()
+        self._edge_timer.setSingleShot(True)
+        self._edge_timer.timeout.connect(self._move_to_nearest_edge)
+
         self.init_ui()
         self.movies = {}
         self.load_movies()
@@ -242,6 +249,7 @@ class CodeNoNo(QWidget):
         if self._right_dragging or self._is_playing_action or self._gesture_calling:
             return
         self.check_hidden()
+        self.check_edge_position()  # 检查边缘位置
         if self._is_hidden:
             if self.current_state != "idle":
                 self.set_state("idle")
@@ -266,8 +274,12 @@ class CodeNoNo(QWidget):
         self._move_target = QPoint(target_x, target_y)
         self.show_chat("来了！")
 
-        # 判断方向
-        if target_x > self.x():
+        # 判断距离：靠近中间用 idle，较远用 walk
+        dx = abs(target_x - self.x())
+        if dx < 100:
+            # 距离近，用 idle 移动
+            self.set_state("idle")
+        elif target_x > self.x():
             self.set_state("running-right")
         else:
             self.set_state("running-left")
@@ -296,6 +308,54 @@ class CodeNoNo(QWidget):
         step_x = max(-speed, min(speed, dx))
         step_y = max(-speed, min(speed, dy))
         self.move(cx + step_x, cy + step_y)
+
+    def check_edge_position(self):
+        """检查是否在边缘区域，非边缘则启动 8 秒计时器"""
+        if self._gesture_calling or self._right_dragging:
+            return
+
+        screen = QApplication.primaryScreen().availableGeometry()
+        x = self.x()
+        left_edge = screen.left()
+        right_edge = screen.right() - self.pet_w
+
+        # 判断是否在边缘区域
+        at_left = abs(x - left_edge) < self._edge_margin
+        at_right = abs(x - right_edge) < self._edge_margin
+
+        if at_left or at_right:
+            # 在边缘，停止计时
+            self._edge_timer.stop()
+        else:
+            # 非边缘，如果计时器未启动则启动
+            if not self._edge_timer.isActive():
+                self._edge_timer.start(self._edge_wait_ms)
+
+    def _move_to_nearest_edge(self):
+        """移动到最近的竖向边缘，y 坐标不变"""
+        if self._gesture_calling or self._right_dragging:
+            return
+
+        screen = QApplication.primaryScreen().availableGeometry()
+        x = self.x()
+        y = self.y()
+        left_edge = screen.left()
+        right_edge = screen.right() - self.pet_w
+
+        # 选择最近的边缘
+        if abs(x - left_edge) < abs(x - right_edge):
+            target_x = left_edge
+        else:
+            target_x = right_edge
+
+        self._move_target = QPoint(target_x, y)
+        self.show_chat("回到边上~")
+
+        # 判断动画方向
+        if target_x > x:
+            self.set_state("running-right")
+        else:
+            self.set_state("running-left")
 
     def on_gesture_status(self, status):
         """手势检测状态（调试用）"""
@@ -362,6 +422,7 @@ class CodeNoNo(QWidget):
             if self._right_dragging:
                 self._right_dragging = False
                 self.check_hidden()
+                self.check_edge_position()  # 拖拽结束后检查边缘
                 self.set_state("idle")
             else:
                 self.show_menu(event.globalPos())
