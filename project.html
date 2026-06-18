@@ -644,9 +644,9 @@
       <div class="log-entry">
         <div class="log-time">06-18<br>01:30</div>
         <div class="log-body">
-          <h3><span class="log-tag lt-opt">优化</span>手势识别置信度提升</h3>
-          <p>提高 MediaPipe 检测置信度（0.8/0.7/0.6），连续帧数从 3 增加到 5，投票窗口从 5 增加到 7，
-             手指伸展判断增加 30% 阈值，冷却时间增加到 30 帧。减少误触发。</p>
+          <h3><span class="log-tag lt-opt">优化</span>手势识别精度提升</h3>
+          <p>提高 MediaPipe 检测置信度（0.8/0.7/0.6），帧数保持 3 帧快速响应。改进 classify_gesture 算法：
+             使用双重判断（PIP+MCP 关节）、手指伸展距离、弯曲计数，综合判定更准确。</p>
         </div>
       </div>
 
