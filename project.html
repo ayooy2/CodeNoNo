@@ -372,7 +372,7 @@
     <div class="header-row">
       <div>
         <h1>CodeNoNo 桌宠</h1>
-        <p>基于 Dqd02/CodeX_Pet_NoNo · Python + PyQt5 · 最后更新 2026-06-16</p>
+        <p>基于 Dqd02/CodeX_Pet_NoNo · Python + PyQt5 · 最后更新 2026-06-18</p>
       </div>
       <span class="pill pill-green">开发中</span>
     </div>
@@ -385,15 +385,15 @@
       <div class="stat-label">动画状态</div>
     </div>
     <div class="stat">
-      <div class="stat-num">13</div>
+      <div class="stat-num">18</div>
       <div class="stat-label">已实现功能</div>
     </div>
     <div class="stat">
-      <div class="stat-num">~420</div>
+      <div class="stat-num">~850</div>
       <div class="stat-label">代码行数</div>
     </div>
     <div class="stat">
-      <div class="stat-num">1</div>
+      <div class="stat-num">5</div>
       <div class="stat-label">核心文件</div>
     </div>
   </div>
@@ -402,10 +402,10 @@
   <div class="progress-card">
     <div class="progress-row">
       <span>总体进度</span>
-      <span>65%</span>
+      <span>80%</span>
     </div>
     <div class="bar-track">
-      <div class="bar-fill" style="width:65%"></div>
+      <div class="bar-fill" style="width:80%"></div>
     </div>
   </div>
 
@@ -579,7 +579,35 @@
         <span class="ico">🐍</span>
         <span class="name name-main">gesture.py</span>
         <span class="ext ext-py">.py</span>
-        <span class="desc">手势识别 · YOLOv8 手部检测 + OpenCV 凸缺陷</span>
+        <span class="desc">手势识别 · MediaPipe Hands 手部检测</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">sound_manager.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">音效管理 · QSoundEffect 播放</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">skin_manager.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">皮肤管理 · 皮肤切换</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">settings_dialog.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">设置对话框 · 基础/外观/音效/数据</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">ai_chat.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">AI 对话 · OpenAI API 集成</span>
       </div>
 
       <div class="tree-row depth-2">
@@ -642,11 +670,11 @@
     <div class="log-card">
 
       <div class="log-entry">
-        <div class="log-time">06-18<br>01:30</div>
+        <div class="log-time">06-18<br>02:00</div>
         <div class="log-body">
-          <h3><span class="log-tag lt-opt">优化</span>手势识别精度提升</h3>
-          <p>提高 MediaPipe 检测置信度（0.8/0.7/0.6），帧数保持 3 帧快速响应。改进 classify_gesture 算法：
-             使用双重判断（PIP+MCP 关节）、手指伸展距离、弯曲计数，综合判定更准确。</p>
+          <h3><span class="log-tag lt-opt">优化</span>手势识别速度和精度平衡</h3>
+          <p>MediaPipe 置信度调到 0.65/0.55/0.55，投票窗口 3，增加阈值避免边界误判，
+             窗口关闭后跳过绘制关键点节省计算。响应更快，精度更高。</p>
         </div>
       </div>
 
