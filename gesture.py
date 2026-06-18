@@ -50,12 +50,12 @@ class GestureDetector(QThread):
         self._fist_count = 0
         self._cooldown = 0
 
-        self.OPEN_NEED = 3    # 连续 N 帧判定为张开
-        self.FIST_NEED = 3    # 连续 N 帧判定为握拳
-        self.COOLDOWN = 15    # 触发后冷却帧数
+        self.OPEN_NEED = 5    # 连续 N 帧判定为张开（增加稳定性）
+        self.FIST_NEED = 5    # 连续 N 帧判定为握拳（增加稳定性）
+        self.COOLDOWN = 30    # 触发后冷却帧数（防止重复触发）
 
-        # 投票平滑
-        self._history = deque(maxlen=5)
+        # 投票平滑（增大窗口）
+        self._history = deque(maxlen=7)
 
         # MediaPipe HandLandmarker
         self._init_mediapipe()
@@ -80,9 +80,9 @@ class GestureDetector(QThread):
                 base_options=base_options,
                 running_mode=vision.RunningMode.VIDEO,
                 num_hands=1,
-                min_hand_detection_confidence=0.7,
-                min_hand_presence_confidence=0.5,
-                min_tracking_confidence=0.5
+                min_hand_detection_confidence=0.8,   # 提高手部检测置信度
+                min_hand_presence_confidence=0.7,    # 提高手部存在置信度
+                min_tracking_confidence=0.6          # 提高追踪置信度
             )
             self.detector = vision.HandLandmarker.create_from_options(options)
             self.gesture_status.emit("MediaPipe Hands 已加载")
@@ -173,18 +173,23 @@ class GestureDetector(QThread):
     def classify_gesture(self, landmarks):
         """
         根据关键点判断张开手/握拳
+        增加置信度：要求更明确的手势特征
         """
         fingers_up = 0
 
         # 大拇指：比较 x 坐标（水平伸展）
+        # 要求伸展距离明显超过关节距离
         thumb_tip = landmarks[THUMB_TIP]
         thumb_ip = landmarks[THUMB_IP]
         thumb_mcp = landmarks[THUMB_MCP]
-        if abs(thumb_tip.x - thumb_mcp.x) > abs(thumb_ip.x - thumb_mcp.x):
+        thumb_extend = abs(thumb_tip.x - thumb_mcp.x)
+        thumb_joint = abs(thumb_ip.x - thumb_mcp.x)
+        if thumb_extend > thumb_joint * 1.3:  # 增加 30% 阈值
             fingers_up += 1
 
         # 其他四指：比较 y 坐标（垂直伸展）
         # 指尖 y < 关节 y = 手指朝上 = 伸直
+        # 要求明显的距离差
         tip_pairs = [
             (INDEX_TIP, INDEX_PIP),
             (MIDDLE_TIP, MIDDLE_PIP),
@@ -192,10 +197,13 @@ class GestureDetector(QThread):
             (PINKY_TIP, PINKY_PIP)
         ]
         for tip_id, pip_id in tip_pairs:
-            if landmarks[tip_id].y < landmarks[pip_id].y:
+            tip = landmarks[tip_id]
+            pip = landmarks[pip_id]
+            # 要求指尖明显高于关节（增加阈值）
+            if tip.y < pip.y - 0.02:  # 0.02 的阈值
                 fingers_up += 1
 
-        # 判断
+        # 判断（更严格）
         if fingers_up >= 4:
             return "open"
         elif fingers_up <= 1:
