@@ -639,11 +639,15 @@
         <tr><td>聊天气泡</td><td>ChatBubble 独立窗口 · 深色 + 青色</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
         <tr><td>气泡位置自适应</td><td>左→右 · 右→左 · 中→上</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
         <tr><td>右键菜单</td><td>状态切换 + 说话测试 + 退出</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
-        <tr><td>手势识别</td><td>YOLOv8 手部检测 + OpenCV 凸缺陷 · QThread</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>手势识别</td><td>MediaPipe Hands 手部检测 · QThread</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
         <tr><td>手势召唤移动</td><td>QTimer 逐帧移动到屏幕中上方</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
-        <tr><td>音效系统</td><td>待集成</td><td><span class="tag tag-todo">待做</span></td></tr>
-        <tr><td>皮肤切换</td><td>待集成</td><td><span class="tag tag-todo">待做</span></td></tr>
-        <tr><td>AI 对话集成</td><td>待集成</td><td><span class="tag tag-todo">待做</span></td></tr>
+        <tr><td>音效系统</td><td>SoundManager 集成 · 点击/拖拽/手势音效</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>皮肤切换</td><td>SkinManager 集成 · 设置界面切换</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>设置界面</td><td>SettingsDialog · 基础/外观/音效/数据</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>AI 对话</td><td>AIChat 模块 · OpenAI API + 本地回复</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>窗口阴影</td><td>QGraphicsDropShadowEffect · 柔和阴影</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>鼠标悬停</td><td>enterEvent/leaveEvent · 手型光标</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>气泡美化</td><td>渐变背景 + 文字阴影 + 圆角优化</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -668,6 +672,15 @@
   <div class="section">
     <div class="section-head">更新日志</div>
     <div class="log-card">
+
+      <div class="log-entry">
+        <div class="log-time">06-18<br>09:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>v3.0 功能集成</h3>
+          <p>集成音效系统（SoundManager）、皮肤系统（SkinManager）、设置界面（SettingsDialog）、AI对话（AIChat）。
+             新增窗口阴影、鼠标悬停效果、气泡美化。动画统一播放速度 100%。</p>
+        </div>
+      </div>
 
       <div class="log-entry">
         <div class="log-time">06-18<br>02:00</div>

@@ -5,12 +5,17 @@ CodeNoNo 桌宠
 
 import sys
 import random
+import json
 from pathlib import Path
-from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox
+from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect
 from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon
 from PyQt5.QtCore import Qt, QTimer, QSize, QRect, QPoint
 
 from gesture import GestureDetector
+from sound_manager import SoundManager
+from skin_manager import SkinManager
+from settings_dialog import SettingsDialog
+from ai_chat import AIChat
 
 
 # ==================== 状态定义 ====================
@@ -109,20 +114,30 @@ class ChatBubble(QWidget):
         painter.setOpacity(self.opacity)
         w, h = self.width(), self.height()
 
-        painter.setBrush(QColor(30, 30, 30, 230))
-        painter.setPen(QPen(QColor(64, 202, 255), 1))
-        painter.drawRoundedRect(QRect(0, 0, w, h), 8, 8)
+        # 渐变背景
+        from PyQt5.QtGui import QRadialGradient
+        gradient = QRadialGradient(w/2, h/2, max(w, h)/2)
+        gradient.setColorAt(0, QColor(40, 40, 40, 240))
+        gradient.setColorAt(1, QColor(25, 25, 25, 220))
+        painter.setBrush(gradient)
+        painter.setPen(QPen(QColor(64, 202, 255, 180), 1.5))
+        painter.drawRoundedRect(QRect(0, 0, w, h), 10, 10)
 
+        # 三角形
         if self.direction == "top":
-            tri = QPolygon([QPoint(w//2-5, h), QPoint(w//2+5, h), QPoint(w//2, h+8)])
+            tri = QPolygon([QPoint(w//2-6, h), QPoint(w//2+6, h), QPoint(w//2, h+10)])
         elif self.direction == "right":
-            tri = QPolygon([QPoint(0, h//2-5), QPoint(0, h//2+5), QPoint(-8, h//2)])
+            tri = QPolygon([QPoint(0, h//2-6), QPoint(0, h//2+6), QPoint(-10, h//2)])
         else:
-            tri = QPolygon([QPoint(w, h//2-5), QPoint(w, h//2+5), QPoint(w+8, h//2)])
-
+            tri = QPolygon([QPoint(w, h//2-6), QPoint(w, h//2+6), QPoint(w+10, h//2)])
         painter.drawPolygon(tri)
-        painter.setPen(QColor(236, 246, 255))
+
+        # 文字阴影
+        painter.setPen(QColor(0, 0, 0, 80))
         painter.setFont(QFont("Microsoft YaHei", 10))
+        painter.drawText(QRect(1, 1, w, h), Qt.AlignCenter, self.message)
+        # 文字
+        painter.setPen(QColor(236, 246, 255))
         painter.drawText(QRect(0, 0, w, h), Qt.AlignCenter, self.message)
         painter.end()
 
@@ -175,11 +190,34 @@ class CodeNoNo(QWidget):
         self._edge_timer.timeout.connect(self._move_to_nearest_edge)
 
         self.init_ui()
+
+        # 窗口阴影
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(12)
+        shadow.setColor(QColor(0, 0, 0, 60))
+        shadow.setOffset(2, 2)
+        self.setGraphicsEffect(shadow)
+
         self.movies = {}
         self.load_movies()
         self.set_state("idle")
 
         self.bubble = ChatBubble()
+
+        # 音效管理
+        self.sound = SoundManager(self.base_path / "assets")
+
+        # 皮肤管理
+        self.skin_mgr = SkinManager(self.base_path / "assets")
+
+        # AI 对话
+        self.ai_chat = AIChat(self.base_path / "config" / "ai_config.json")
+
+        # 配置
+        self.config = self._load_config()
+
+        # 设置对话框（延迟创建）
+        self.settings_dlg = None
 
         screen = QApplication.primaryScreen().geometry()
         self.move(screen.width() - 150, screen.height() - 200)
@@ -202,11 +240,13 @@ class CodeNoNo(QWidget):
         self.label.setAlignment(Qt.AlignCenter)
 
     def load_movies(self):
+        """加载动画，统一播放速度"""
         for state_name, info in STATES.items():
             gif_file = self.gif_path / info["gif"]
             if gif_file.exists():
                 movie = QMovie(str(gif_file))
                 movie.setScaledSize(QSize(self.pet_w, self.pet_h))
+                movie.setSpeed(100)  # 统一播放速度
                 movie.frameChanged.connect(lambda f, s=state_name: self.on_frame_changed(s, f))
                 self.movies[state_name] = movie
 
@@ -266,6 +306,7 @@ class CodeNoNo(QWidget):
             return
         self._gesture_calling = True
         self._is_playing_action = False
+        self.play_sound("greeting")
 
         screen = QApplication.primaryScreen().availableGeometry()
         target_x = screen.left() + screen.width() // 2 - self.pet_w // 2
@@ -361,6 +402,98 @@ class CodeNoNo(QWidget):
         """手势检测状态（调试用）"""
         print(f"[Gesture] {status}")
 
+    # ==================== 音效 ====================
+
+    def play_sound(self, name):
+        """播放音效（安全调用）"""
+        if hasattr(self, 'sound') and self.sound:
+            self.sound.play(name)
+
+    # ==================== AI 对话 ====================
+
+    def show_ai_reply(self, reply):
+        """显示 AI 回复"""
+        self.show_chat(reply, 4000)
+        self.set_state("idle")
+
+    def chat_with_ai(self, user_text):
+        """与 AI 对话"""
+        if self.ai_chat is None:
+            self.bubble.set_message("AI模块未启用", 2000)
+            return
+        self.set_state("waiting")
+        self.play_sound("greeting")
+        self.ai_chat.chat_async(user_text, callback=self.show_ai_reply)
+
+    # ==================== 皮肤 ====================
+
+    def change_skin(self, skin_id):
+        """切换皮肤"""
+        if hasattr(self, 'skin_mgr') and self.skin_mgr:
+            if self.skin_mgr.set_current_skin(skin_id):
+                self.load_movies()
+                self.set_state(self.current_state)
+                return True
+        return False
+
+    # ==================== 配置管理 ====================
+
+    def _load_config(self):
+        """加载配置文件"""
+        config_path = self.base_path / "config.json"
+        default = {
+            "pet_name": "超能NoNo",
+            "sound_enabled": True,
+            "sound_volume": 0.5,
+            "current_skin": "default",
+            "opacity": 100
+        }
+        if config_path.exists():
+            try:
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    default.update(json.load(f))
+            except Exception:
+                pass
+        return default
+
+    def _save_config(self):
+        """保存配置文件"""
+        try:
+            with open(self.base_path / "config.json", 'w', encoding='utf-8') as f:
+                json.dump(self.config, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            print(f"[Config] 保存失败: {e}")
+
+    def open_settings(self):
+        """打开设置对话框"""
+        if self.settings_dlg is None:
+            self.settings_dlg = SettingsDialog(
+                config=self.config,
+                skin_manager=getattr(self, 'skin_mgr', None),
+                sound_manager=getattr(self, 'sound', None),
+                parent=self
+            )
+            self.settings_dlg.settings_changed.connect(self._on_settings_changed)
+            self.settings_dlg.skin_changed.connect(self._on_skin_changed)
+        self.settings_dlg.show()
+        self.settings_dlg.raise_()
+
+    def _on_settings_changed(self, new_config):
+        """设置变更回调"""
+        self.config.update(new_config)
+        self._save_config()
+        # 应用透明度
+        opacity = self.config.get("opacity", 100) / 100
+        self.setWindowOpacity(opacity)
+        # 应用音效设置
+        if hasattr(self, 'sound') and self.sound:
+            self.sound.set_enabled(self.config.get("sound_enabled", True))
+            self.sound.set_volume(self.config.get("sound_volume", 0.5))
+
+    def _on_skin_changed(self, skin_id):
+        """皮肤变更回调"""
+        self.change_skin(skin_id)
+
     # ==================== 交互 ====================
 
     def show_chat(self, text, duration=3000):
@@ -424,6 +557,7 @@ class CodeNoNo(QWidget):
                 self.check_hidden()
                 self.check_edge_position()  # 拖拽结束后检查边缘
                 self.set_state("idle")
+                self.play_sound("drop")
             else:
                 self.show_menu(event.globalPos())
             self._right_drag_start = None
@@ -438,6 +572,7 @@ class CodeNoNo(QWidget):
 
     def on_click(self):
         self.set_state("jumping")
+        self.play_sound("click")
         QTimer.singleShot(2000, lambda: self.set_state("idle"))
 
     def show_menu(self, pos):
@@ -469,6 +604,13 @@ class CodeNoNo(QWidget):
 
         menu.addSeparator()
 
+        # 设置选项
+        settings_action = QAction("⚙️ 设置", self)
+        settings_action.triggered.connect(self.open_settings)
+        menu.addAction(settings_action)
+
+        menu.addSeparator()
+
         quit_action = QAction("退出", self)
         quit_action.triggered.connect(self.quit_app)
         menu.addAction(quit_action)
@@ -483,6 +625,16 @@ class CodeNoNo(QWidget):
         if reply == QMessageBox.Yes:
             self.gesture.stop()
             QApplication.quit()
+
+    # ==================== 鼠标悬停 ====================
+
+    def enterEvent(self, event):
+        """鼠标进入"""
+        self.setCursor(Qt.PointingHandCursor)
+
+    def leaveEvent(self, event):
+        """鼠标离开"""
+        self.setCursor(Qt.ArrowCursor)
 
 
 def main():

@@ -80,9 +80,9 @@ class GestureDetector(QThread):
                 base_options=base_options,
                 running_mode=vision.RunningMode.VIDEO,
                 num_hands=1,
-                min_hand_detection_confidence=0.65,  # 平衡速度和精度
-                min_hand_presence_confidence=0.55,   # 平衡速度和精度
-                min_tracking_confidence=0.55         # 平衡速度和精度
+                min_hand_detection_confidence=0.8,   # 高置信度 = 高精度
+                min_hand_presence_confidence=0.7,    # 高置信度 = 高精度
+                min_tracking_confidence=0.6          # 高置信度 = 高精度
             )
             self.detector = vision.HandLandmarker.create_from_options(options)
             self.gesture_status.emit("MediaPipe Hands 已加载")
@@ -174,33 +174,39 @@ class GestureDetector(QThread):
     def classify_gesture(self, landmarks):
         """
         根据关键点判断张开手/握拳
-        精准判断：增加阈值避免边界误判
+        高精度判断：使用距离比例而非简单比较
         """
         fingers_up = 0
 
         # 大拇指：比较 x 坐标（水平伸展）
-        # 伸展距离 > 关节距离 * 1.1 才算伸直
+        # 伸展距离 > 关节距离 * 1.2 才算伸直
         thumb_tip = landmarks[THUMB_TIP]
         thumb_ip = landmarks[THUMB_IP]
         thumb_mcp = landmarks[THUMB_MCP]
         thumb_extend = abs(thumb_tip.x - thumb_mcp.x)
         thumb_joint = abs(thumb_ip.x - thumb_mcp.x)
-        if thumb_extend > thumb_joint * 1.1:
+        if thumb_extend > thumb_joint * 1.2:
             fingers_up += 1
 
-        # 其他四指：比较 y 坐标（垂直伸展）
-        # 指尖明显高于关节才算伸直（增加 0.01 阈值）
+        # 其他四指：使用距离比例判断
+        # 计算手指伸展程度
         tip_pairs = [
-            (INDEX_TIP, INDEX_PIP),
-            (MIDDLE_TIP, MIDDLE_PIP),
-            (RING_TIP, RING_PIP),
-            (PINKY_TIP, PINKY_PIP)
+            (INDEX_TIP, INDEX_PIP, INDEX_MCP),
+            (MIDDLE_TIP, MIDDLE_PIP, MIDDLE_MCP),
+            (RING_TIP, RING_PIP, RING_MCP),
+            (PINKY_TIP, PINKY_PIP, PINKY_MCP)
         ]
-        for tip_id, pip_id in tip_pairs:
-            tip_y = landmarks[tip_id].y
-            pip_y = landmarks[pip_id].y
-            # 指尖 y < 关节 y - 0.01 才算伸直
-            if tip_y < pip_y - 0.01:
+        for tip_id, pip_id, mcp_id in tip_pairs:
+            tip = landmarks[tip_id]
+            pip = landmarks[pip_id]
+            mcp = landmarks[mcp_id]
+
+            # 计算手指长度和伸展距离
+            finger_length = abs(mcp.y - pip.y)
+            finger_extend = abs(tip.y - pip.y)
+
+            # 伸展距离 > 长度的 60% 才算伸直
+            if finger_extend > finger_length * 0.6 and tip.y < pip.y:
                 fingers_up += 1
 
         # 判断
