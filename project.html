@@ -402,10 +402,10 @@
   <div class="progress-card">
     <div class="progress-row">
       <span>总体进度</span>
-      <span>80%</span>
+      <span>85%</span>
     </div>
     <div class="bar-track">
-      <div class="bar-fill" style="width:80%"></div>
+      <div class="bar-fill" style="width:85%"></div>
     </div>
   </div>
 
@@ -611,6 +611,41 @@
       </div>
 
       <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">lottie_renderer.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">Lottie 渲染器 · JSON 解析 + 帧渲染</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">animation_manager.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">动画管理器 · 状态机 + Lottie/GIF 统一管理</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">test_lottie.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">Lottie 测试脚本 · 动画预览</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">📂</span>
+        <span class="name name-d">lottie/</span>
+        <span class="ext ext-dir">dir</span>
+        <span class="desc">Lottie 动画文件 · JSON 格式</span>
+      </div>
+
+      <div class="tree-row depth-3">
+        <span class="ico">🎬</span>
+        <span class="name name-f">idle.json</span>
+        <span class="ext ext-json">.json</span>
+        <span class="desc">Lottie 空闲动画</span>
+      </div>
+
+      <div class="tree-row depth-2">
         <span class="ico">📂</span>
         <span class="name name-d">data/</span>
         <span class="ext ext-dir">dir</span>
@@ -648,6 +683,9 @@
         <tr><td>窗口阴影</td><td>QGraphicsDropShadowEffect · 柔和阴影</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
         <tr><td>鼠标悬停</td><td>enterEvent/leaveEvent · 手型光标</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
         <tr><td>气泡美化</td><td>渐变背景 + 文字阴影 + 圆角优化</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>Lottie 骨骼动画</td><td>lottie_renderer + animation_manager · JSON 解析</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>动画状态机</td><td>PetStateMachine · 状态转换管理</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>双模式动画</td><td>Lottie 优先 + GIF 备用 · 自动切换</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -672,6 +710,16 @@
   <div class="section">
     <div class="section-head">更新日志</div>
     <div class="log-card">
+
+      <div class="log-entry">
+        <div class="log-time">06-18<br>10:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>Lottie 骨骼动画支持</h3>
+          <p>新增 Lottie 动画渲染器（lottie_renderer.py）和动画管理器（animation_manager.py）。
+             支持 Lottie JSON 格式的骨骼动画，自动加载 assets/lottie/ 目录下的动画文件。
+             集成状态机（PetStateMachine）管理动画状态转换。保留 GIF 作为备用方案。</p>
+        </div>
+      </div>
 
       <div class="log-entry">
         <div class="log-time">06-18<br>09:00</div>

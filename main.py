@@ -1,6 +1,7 @@
 """
 CodeNoNo 桌宠
 右键长按拖动 · 八方向遮挡检测 · 聊天气泡 · 手势识别
+Lottie 骨骼动画支持
 """
 
 import sys
@@ -8,7 +9,7 @@ import random
 import json
 from pathlib import Path
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect
-from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon
+from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon, QPixmap
 from PyQt5.QtCore import Qt, QTimer, QSize, QRect, QPoint
 
 from gesture import GestureDetector
@@ -16,6 +17,7 @@ from sound_manager import SoundManager
 from skin_manager import SkinManager
 from settings_dialog import SettingsDialog
 from ai_chat import AIChat
+from animation_manager import AnimationManager, PetStateMachine
 
 
 # ==================== 状态定义 ====================
@@ -30,6 +32,20 @@ STATES = {
     "waiting":       {"gif": "think.gif",         "desc": "等待"},
     "running":       {"gif": "happy.gif",         "desc": "处理中"},
     "review":        {"gif": "eat.gif",           "desc": "检查"},
+}
+
+# Lottie 动画状态映射
+LOTTIE_STATES = {
+    "idle": "idle",
+    "walk": "walk",
+    "happy": "happy",
+    "sad": "sad",
+    "angry": "angry",
+    "wave": "wave",
+    "play": "play",
+    "think": "think",
+    "eat": "eat",
+    "sleep": "sleep",
 }
 
 IDLE_STATES = ["idle", "waving", "jumping", "failed", "waiting", "running", "review"]
@@ -143,7 +159,7 @@ class ChatBubble(QWidget):
 
 
 class CodeNoNo(QWidget):
-    """CodeNoNo 桌宠"""
+    """CodeNoNo 桌宠 - 支持 Lottie 骨骼动画"""
 
     def __init__(self):
         super().__init__()
@@ -160,6 +176,19 @@ class CodeNoNo(QWidget):
         self.pet_h = 104
         self.current_state = "idle"
         self.current_movie = None
+
+        # Lottie 动画管理器
+        self.anim_manager = AnimationManager(str(self.base_path / "assets"))
+        self.state_machine = PetStateMachine(self.anim_manager)
+        self.use_lottie = len(self.anim_manager.get_available_states()) > 0
+
+        # 连接 Lottie 信号
+        if self.use_lottie:
+            self.anim_manager.frame_changed.connect(self._on_lottie_frame)
+            self.anim_manager.state_changed.connect(self._on_lottie_state_changed)
+            print("Lottie 动画模式已启用")
+        else:
+            print("使用 GIF 动画模式")
 
         # 拖拽
         self._right_dragging = False
@@ -198,8 +227,11 @@ class CodeNoNo(QWidget):
         shadow.setOffset(2, 2)
         self.setGraphicsEffect(shadow)
 
-        self.movies = {}
-        self.load_movies()
+        # 加载动画
+        if not self.use_lottie:
+            self.movies = {}
+            self.load_movies()
+
         self.set_state("idle")
 
         self.bubble = ChatBubble()
@@ -239,8 +271,18 @@ class CodeNoNo(QWidget):
         self.label.setGeometry(0, 0, self.pet_w, self.pet_h)
         self.label.setAlignment(Qt.AlignCenter)
 
+    def _on_lottie_frame(self, pixmap: QPixmap):
+        """Lottie 帧更新回调"""
+        # 缩放 pixmap 到窗口大小
+        scaled = pixmap.scaled(self.pet_w, self.pet_h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.label.setPixmap(scaled)
+
+    def _on_lottie_state_changed(self, state: str):
+        """Lottie 状态变化回调"""
+        pass
+
     def load_movies(self):
-        """加载动画，统一播放速度"""
+        """加载 GIF 动画（备用模式）"""
         for state_name, info in STATES.items():
             gif_file = self.gif_path / info["gif"]
             if gif_file.exists():
@@ -251,6 +293,22 @@ class CodeNoNo(QWidget):
                 self.movies[state_name] = movie
 
     def set_state(self, state_name, track_play=False):
+        """设置动画状态"""
+        # Lottie 模式
+        if self.use_lottie:
+            lottie_state = LOTTIE_STATES.get(state_name, state_name)
+            if self.anim_manager.has_state(lottie_state):
+                self.anim_manager.set_state(lottie_state)
+                self.current_state = state_name
+                if track_play:
+                    self._play_count = 0
+                    self._is_playing_action = True
+                elif state_name == "idle":
+                    self._play_count = 0
+                    self._is_playing_action = False
+                return
+
+        # GIF 模式（备用）
         if state_name not in self.movies:
             return
         if self.current_state == state_name and self.current_movie and self.current_movie.state() == QMovie.Running:
@@ -271,6 +329,7 @@ class CodeNoNo(QWidget):
             self._is_playing_action = False
 
     def on_frame_changed(self, state_name, frame):
+        """GIF 帧变化回调（备用模式）"""
         if not self._is_playing_action or state_name == "idle":
             return
         if state_name != self.current_state:
