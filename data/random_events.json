@@ -1,0 +1,12 @@
+{
+  "history": [
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 00:06:51",
+      "category": "neutral"
+    }
+  ],
+  "last_trigger_time": 1782230811.8490238,
+  "timestamp": "2026-06-24 00:06:51"
+}

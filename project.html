@@ -826,10 +826,11 @@
       <div class="log-entry">
         <div class="log-time">06-24<br>00:00</div>
         <div class="log-body">
-          <h3><span class="log-tag lt-fix">修复</span>修复成就系统datetime导入缺失导致程序崩溃</h3>
-          <p>修复 achievement_system.py 中 check_time_achievements() 方法使用 datetime.now()
-             但未导入 datetime 模块的 NameError。该bug会导致每次点击桌宠时程序崩溃。
-             优化右键菜单，将动画演示移至子菜单使界面更简洁。</p>
+          <h3><span class="log-tag lt-fix">修复</span>修复多个导致程序崩溃的导入问题</h3>
+          <p>修复 achievement_system.py 中 datetime 导入缺失（导致点击崩溃）；
+             修复 skin_shop_dialog.py 中 QColor 导入缺失（导致打开皮肤商店崩溃）；
+             优化右键菜单，将动画演示移至子菜单使界面更简洁。
+             程序现在可以稳定运行，所有右键菜单功能正常工作。</p>
         </div>
       </div>
 
