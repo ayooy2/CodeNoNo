@@ -1,0 +1,273 @@
+{
+  "achievements": {
+    "first_click": {
+      "id": "first_click",
+      "name": "初次见面",
+      "description": "第一次点击桌宠",
+      "icon": "👆",
+      "category": "interaction",
+      "condition": {
+        "total_clicks": 1
+      },
+      "reward": {
+        "exp": 10
+      },
+      "unlocked": true,
+      "unlock_time": "2026-06-24 00:00:43",
+      "progress": 100
+    },
+    "click_master": {
+      "id": "click_master",
+      "name": "摸头大师",
+      "description": "点击桌宠100次",
+      "icon": "🤚",
+      "category": "interaction",
+      "condition": {
+        "total_clicks": 100
+      },
+      "reward": {
+        "exp": 50
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 1.0
+    },
+    "feed_lover": {
+      "id": "feed_lover",
+      "name": "美食家",
+      "description": "喂食桌宠50次",
+      "icon": "🍖",
+      "category": "interaction",
+      "condition": {
+        "total_feeds": 50
+      },
+      "reward": {
+        "exp": 30
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    },
+    "play_partner": {
+      "id": "play_partner",
+      "name": "玩耍伙伴",
+      "description": "和桌宠玩耍30次",
+      "icon": "🎾",
+      "category": "interaction",
+      "condition": {
+        "total_plays": 30
+      },
+      "reward": {
+        "exp": 30
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    },
+    "chat_friend": {
+      "id": "chat_friend",
+      "name": "聊天好友",
+      "description": "和桌宠对话20次",
+      "icon": "💬",
+      "category": "interaction",
+      "condition": {
+        "total_talks": 20
+      },
+      "reward": {
+        "exp": 20
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    },
+    "level_5": {
+      "id": "level_5",
+      "name": "初出茅庐",
+      "description": "达到5级",
+      "icon": "⭐",
+      "category": "growth",
+      "condition": {
+        "level": 5
+      },
+      "reward": {
+        "exp": 20
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 20.0
+    },
+    "level_10": {
+      "id": "level_10",
+      "name": "小有成就",
+      "description": "达到10级",
+      "icon": "🌟",
+      "category": "growth",
+      "condition": {
+        "level": 10
+      },
+      "reward": {
+        "exp": 50
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 10.0
+    },
+    "level_20": {
+      "id": "level_20",
+      "name": "经验丰富",
+      "description": "达到20级",
+      "icon": "💫",
+      "category": "growth",
+      "condition": {
+        "level": 20
+      },
+      "reward": {
+        "exp": 100
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 5.0
+    },
+    "level_50": {
+      "id": "level_50",
+      "name": "超能猫",
+      "description": "达到50级",
+      "icon": "🌈",
+      "category": "growth",
+      "condition": {
+        "level": 50
+      },
+      "reward": {
+        "exp": 200
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 2.0
+    },
+    "first_day": {
+      "id": "first_day",
+      "name": "第一天",
+      "description": "和桌宠度过第一天",
+      "icon": "📅",
+      "category": "time",
+      "condition": {
+        "days_together": 1
+      },
+      "reward": {
+        "exp": 10
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    },
+    "week_together": {
+      "id": "week_together",
+      "name": "一周伙伴",
+      "description": "和桌宠度过一周",
+      "icon": "📆",
+      "category": "time",
+      "condition": {
+        "days_together": 7
+      },
+      "reward": {
+        "exp": 50
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    },
+    "month_together": {
+      "id": "month_together",
+      "name": "月度好友",
+      "description": "和桌宠度过一个月",
+      "icon": "🎌",
+      "category": "time",
+      "condition": {
+        "days_together": 30
+      },
+      "reward": {
+        "exp": 100
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    },
+    "streak_7": {
+      "id": "streak_7",
+      "name": "连续登录",
+      "description": "连续登录7天",
+      "icon": "🔥",
+      "category": "time",
+      "condition": {
+        "daily_streak": 7
+      },
+      "reward": {
+        "exp": 50
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    },
+    "early_bird": {
+      "id": "early_bird",
+      "name": "早起鸟",
+      "description": "在早上6点前和桌宠互动",
+      "icon": "🐦",
+      "category": "special",
+      "condition": {
+        "early_interactions": 1
+      },
+      "reward": {
+        "exp": 20
+      },
+      "unlocked": true,
+      "unlock_time": "2026-06-24 00:00:43",
+      "progress": 100
+    },
+    "night_owl": {
+      "id": "night_owl",
+      "name": "夜猫子",
+      "description": "在晚上12点后和桌宠互动",
+      "icon": "🦉",
+      "category": "special",
+      "condition": {
+        "late_interactions": 1
+      },
+      "reward": {
+        "exp": 20
+      },
+      "unlocked": true,
+      "unlock_time": "2026-06-24 00:00:43",
+      "progress": 100
+    },
+    "mood_master": {
+      "id": "mood_master",
+      "name": "情绪大师",
+      "description": "让桌宠达到最开心状态",
+      "icon": "😊",
+      "category": "special",
+      "condition": {
+        "max_happiness": 100
+      },
+      "reward": {
+        "exp": 30
+      },
+      "unlocked": false,
+      "unlock_time": null,
+      "progress": 0.0
+    }
+  },
+  "stats": {
+    "total_clicks": 1,
+    "total_feeds": 0,
+    "total_plays": 0,
+    "total_talks": 0,
+    "days_together": 0,
+    "daily_streak": 0,
+    "early_interactions": 2,
+    "late_interactions": 2,
+    "max_happiness": 0,
+    "level": 1
+  },
+  "timestamp": "2026-06-24 00:00:43"
+}

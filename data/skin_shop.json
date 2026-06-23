@@ -1,0 +1,31 @@
+{
+  "coins": 1,
+  "equipped_skin": "default",
+  "skins": {
+    "default": {
+      "locked": false
+    },
+    "cute": {
+      "locked": true
+    },
+    "cool": {
+      "locked": true
+    },
+    "royal": {
+      "locked": true
+    },
+    "super": {
+      "locked": true
+    },
+    "ninja": {
+      "locked": true
+    },
+    "wizard": {
+      "locked": true
+    },
+    "pirate": {
+      "locked": true
+    }
+  },
+  "timestamp": "2026-06-24 00:00:43"
+}
