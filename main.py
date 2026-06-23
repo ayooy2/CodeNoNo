@@ -18,6 +18,10 @@ from skin_manager import SkinManager
 from settings_dialog import SettingsDialog
 from ai_chat import AIChat
 from animation_manager import AnimationManager, PetStateMachine
+from emotion_system import EmotionState
+from growth_system import GrowthSystem
+from chat_dialog import ChatDialog
+from status_panel import StatusPanel
 
 
 # ==================== 状态定义 ====================
@@ -244,6 +248,24 @@ class CodeNoNo(QWidget):
 
         # AI 对话
         self.ai_chat = AIChat(self.base_path / "config" / "ai_config.json")
+
+        # 情绪系统
+        self.emotion = EmotionState(self.base_path / "data" / "emotion.json")
+        self.emotion.state_changed.connect(self._on_emotion_state_changed)
+
+        # 成长系统
+        self.growth = GrowthSystem(self.base_path / "data" / "growth.json")
+        self.growth.level_up.connect(self._on_level_up)
+        self.growth.exp_gained.connect(self._on_exp_gained)
+
+        # 检查每日登录
+        self.growth.check_daily_login()
+
+        # 对话窗口（延迟创建）
+        self.chat_dialog = None
+
+        # 状态面板（延迟创建）
+        self.status_panel = None
 
         # 配置
         self.config = self._load_config()
@@ -632,6 +654,12 @@ class CodeNoNo(QWidget):
     def on_click(self):
         self.set_state("jumping")
         self.play_sound("click")
+        # 应用情绪效果
+        if hasattr(self, 'emotion'):
+            self.emotion.apply_interaction("click")
+        # 添加经验值
+        if hasattr(self, 'growth'):
+            self.growth.add_interaction_exp("click")
         QTimer.singleShot(2000, lambda: self.set_state("idle"))
 
     def show_menu(self, pos):
@@ -650,9 +678,21 @@ class CodeNoNo(QWidget):
             QMenu::separator { height: 1px; background: rgba(64, 202, 255, 0.2); margin: 4px 8px; }
         """)
 
-        say_action = QAction("说话（测试）", self)
-        say_action.triggered.connect(lambda: self.show_chat(random.choice(TEST_MESSAGES)))
-        menu.addAction(say_action)
+        chat_action = QAction("💬 对话", self)
+        chat_action.triggered.connect(lambda: self.open_chat_dialog())
+        menu.addAction(chat_action)
+
+        feed_action = QAction("🍖 喂食", self)
+        feed_action.triggered.connect(lambda: self._on_feed())
+        menu.addAction(feed_action)
+
+        play_action = QAction("🎾 玩耍", self)
+        play_action.triggered.connect(lambda: self._on_play())
+        menu.addAction(play_action)
+
+        status_action = QAction("📊 状态", self)
+        status_action.triggered.connect(lambda: self.open_status_panel())
+        menu.addAction(status_action)
 
         menu.addSeparator()
 
@@ -684,6 +724,115 @@ class CodeNoNo(QWidget):
         if reply == QMessageBox.Yes:
             self.gesture.stop()
             QApplication.quit()
+
+    # ==================== 情绪系统 ====================
+
+    def _on_emotion_state_changed(self, state):
+        """情绪状态变化回调"""
+        # 根据情绪状态切换动画
+        state_animation_map = {
+            "happy": "happy",
+            "sad": "sad",
+            "angry": "angry",
+            "tired": "idle",
+            "hungry": "eat",
+            "loving": "happy",
+            "neutral": "idle",
+        }
+        animation = state_animation_map.get(state, "idle")
+        self.set_state(animation)
+        # 显示状态气泡
+        state_messages = {
+            "happy": "好开心呀！",
+            "sad": "有点难过...",
+            "angry": "哼！生气了！",
+            "tired": "好累啊...",
+            "hungry": "肚子饿了...",
+            "loving": "最喜欢你了！",
+            "neutral": "",
+        }
+        message = state_messages.get(state, "")
+        if message:
+            self.show_chat(message, 2000)
+
+    def apply_emotion_effect(self, interaction_type):
+        """应用情绪效果"""
+        if hasattr(self, 'emotion'):
+            self.emotion.apply_interaction(interaction_type)
+
+    def _on_level_up(self, level, reward):
+        """升级回调"""
+        self.show_chat(f"升级了！现在是 Lv.{level}", 3000)
+        self.play_sound("happy")
+        # 显示奖励信息
+        if reward and "message" in reward:
+            QTimer.singleShot(3500, lambda: self.show_chat(reward["message"], 3000))
+
+    def _on_exp_gained(self, amount, reason):
+        """获得经验值回调"""
+        # 可以在这里添加经验值获得的视觉反馈
+        pass
+
+    def open_chat_dialog(self):
+        """打开对话窗口"""
+        if self.chat_dialog is None:
+            self.chat_dialog = ChatDialog(ai_chat=self.ai_chat, parent=self)
+            self.chat_dialog.message_sent.connect(self._on_chat_message)
+            self.chat_dialog.dialog_closed.connect(self._on_chat_closed)
+        self.chat_dialog.show()
+        self.chat_dialog.raise_()
+        self.chat_dialog.activateWindow()
+
+    def _on_chat_message(self, message):
+        """收到对话消息"""
+        # 添加对话经验值
+        if hasattr(self, 'growth'):
+            self.growth.add_interaction_exp("talk")
+        # 应用情绪效果
+        self.apply_emotion_effect("talk")
+
+    def _on_chat_closed(self):
+        """对话窗口关闭"""
+        pass
+
+    def open_status_panel(self):
+        """打开状态面板"""
+        if self.status_panel is None:
+            self.status_panel = StatusPanel(
+                emotion_system=self.emotion,
+                growth_system=self.growth,
+                parent=self
+            )
+            self.status_panel.panel_closed.connect(self._on_status_panel_closed)
+        self.status_panel.show()
+        self.status_panel.raise_()
+        self.status_panel.activateWindow()
+
+    def _on_status_panel_closed(self):
+        """状态面板关闭"""
+        pass
+
+    def _on_feed(self):
+        """喂食操作"""
+        self.set_state("eat")
+        self.play_sound("feed")
+        self.show_chat("好好吃！", 2000)
+        self.apply_emotion_effect("feed")
+        # 添加经验值
+        if hasattr(self, 'growth'):
+            self.growth.add_interaction_exp("feed")
+        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+
+    def _on_play(self):
+        """玩耍操作"""
+        self.set_state("play")
+        self.play_sound("play")
+        self.show_chat("一起玩！", 2000)
+        self.apply_emotion_effect("play")
+        # 添加经验值
+        if hasattr(self, 'growth'):
+            self.growth.add_interaction_exp("play")
+        QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     # ==================== 鼠标悬停 ====================
 
