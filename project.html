@@ -824,6 +824,16 @@
     <div class="log-card">
 
       <div class="log-entry">
+        <div class="log-time">06-24<br>00:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-fix">修复</span>修复成就系统datetime导入缺失导致程序崩溃</h3>
+          <p>修复 achievement_system.py 中 check_time_achievements() 方法使用 datetime.now()
+             但未导入 datetime 模块的 NameError。该bug会导致每次点击桌宠时程序崩溃。
+             优化右键菜单，将动画演示移至子菜单使界面更简洁。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
         <div class="log-time">06-23<br>17:00</div>
         <div class="log-body">
           <h3><span class="log-tag lt-new">新增</span>P2高级功能 - 皮肤商店、节日活动、随机事件、场景感知、性能优化</h3>
