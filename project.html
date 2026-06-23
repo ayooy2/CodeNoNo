@@ -372,7 +372,7 @@
     <div class="header-row">
       <div>
         <h1>CodeNoNo 桌宠</h1>
-        <p>基于 Dqd02/CodeX_Pet_NoNo · Python + PyQt5 · 最后更新 2026-06-18</p>
+        <p>基于 Dqd02/CodeX_Pet_NoNo · Python + PyQt5 · 最后更新 2026-06-23</p>
       </div>
       <span class="pill pill-green">开发中</span>
     </div>
@@ -381,19 +381,19 @@
   <!-- Stats -->
   <div class="stats">
     <div class="stat">
-      <div class="stat-num">9</div>
+      <div class="stat-num">10</div>
       <div class="stat-label">动画状态</div>
     </div>
     <div class="stat">
-      <div class="stat-num">18</div>
+      <div class="stat-num">22</div>
       <div class="stat-label">已实现功能</div>
     </div>
     <div class="stat">
-      <div class="stat-num">~850</div>
+      <div class="stat-num">~1500</div>
       <div class="stat-label">代码行数</div>
     </div>
     <div class="stat">
-      <div class="stat-num">5</div>
+      <div class="stat-num">9</div>
       <div class="stat-label">核心文件</div>
     </div>
   </div>
@@ -631,6 +631,34 @@
         <span class="desc">Lottie 测试脚本 · 动画预览</span>
       </div>
 
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">emotion_system.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">情绪系统 · 4维度情绪追踪 + 状态转换</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">growth_system.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">成长系统 · 等级/经验值/成长阶段</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">chat_dialog.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">对话窗口 · 本地关键词 + AI对话</span>
+      </div>
+
+      <div class="tree-row depth-2">
+        <span class="ico">🐍</span>
+        <span class="name name-f">status_panel.py</span>
+        <span class="ext ext-py">.py</span>
+        <span class="desc">状态面板 · 情绪/成长/统计显示</span>
+      </div>
+
       <div class="tree-row depth-3">
         <span class="ico">📂</span>
         <span class="name name-d">lottie/</span>
@@ -686,6 +714,10 @@
         <tr><td>Lottie 骨骼动画</td><td>lottie_renderer + animation_manager · JSON 解析</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
         <tr><td>动画状态机</td><td>PetStateMachine · 状态转换管理</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
         <tr><td>双模式动画</td><td>Lottie 优先 + GIF 备用 · 自动切换</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>情绪系统</td><td>EmotionState · 4维度情绪追踪 + 状态转换</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>成长系统</td><td>GrowthSystem · 等级/经验值/成长阶段</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>对话系统</td><td>ChatDialog · 本地关键词 + AI对话</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
+        <tr><td>状态面板</td><td>StatusPanel · 情绪/成长/统计显示</td><td><span class="tag tag-done">✓ 完成</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -710,6 +742,18 @@
   <div class="section">
     <div class="section-head">更新日志</div>
     <div class="log-card">
+
+      <div class="log-entry">
+        <div class="log-time">06-23<br>15:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-new">新增</span>P0核心功能 - 情绪系统、成长系统、对话系统、状态面板</h3>
+          <p>实现四大核心模块：情绪系统（emotion_system.py）支持4维度情绪追踪和状态转换；
+             成长系统（growth_system.py）支持等级、经验值、成长阶段；
+             对话系统（chat_dialog.py）支持本地关键词回复和AI对话；
+             状态面板（status_panel.py）显示情绪、成长、统计数据。
+             右键菜单新增对话、喂食、玩耍、状态选项。互动操作会触发情绪变化和经验值增长。</p>
+        </div>
+      </div>
 
       <div class="log-entry">
         <div class="log-time">06-18<br>10:00</div>
