@@ -26,6 +26,12 @@ from status_panel import StatusPanel
 from reminder_system import ReminderSystem
 from achievement_system import AchievementSystem
 from data_manager import DataManager
+from skin_shop import SkinShop
+from skin_shop_dialog import SkinShopDialog
+from festival_system import FestivalSystem
+from random_event import RandomEventSystem
+from scene_perception import ScenePerception
+from performance_optimizer import PerformanceOptimizer
 
 
 # ==================== 状态定义 ====================
@@ -285,6 +291,29 @@ class CodeNoNo(QWidget):
 
         # 数据管理器
         self.data_manager = DataManager(self.base_path)
+
+        # 皮肤商店
+        self.skin_shop = SkinShop(self.base_path / "data" / "skin_shop.json")
+        self.skin_shop.coins_changed.connect(self._on_coins_changed)
+
+        # 节日系统
+        self.festival_system = FestivalSystem(self.base_path / "data" / "festivals.json")
+        self.festival_system.festival_detected.connect(self._on_festival_detected)
+        self.festival_system.festival_reward.connect(self._on_festival_reward)
+
+        # 随机事件系统
+        self.random_event_system = RandomEventSystem(self.base_path / "data" / "random_events.json")
+        self.random_event_system.event_triggered.connect(self._on_random_event)
+
+        # 场景感知系统
+        self.scene_perception = ScenePerception(self)
+        self.scene_perception.user_state_changed.connect(self._on_user_state_changed)
+        self.scene_perception.time_context_changed.connect(self._on_time_context_changed)
+
+        # 性能优化器
+        self.performance_optimizer = PerformanceOptimizer(self)
+        self.performance_optimizer.memory_warning.connect(self._on_memory_warning)
+        self.performance_optimizer.optimization_done.connect(self._on_optimization_done)
 
         # 系统托盘
         self.setup_system_tray()
@@ -634,6 +663,10 @@ class CodeNoNo(QWidget):
             self._press_pos = event.globalPos()
             event.accept()
 
+        # 报告用户活动
+        if hasattr(self, 'scene_perception'):
+            self.scene_perception.report_activity("mouse_click")
+
     def mouseMoveEvent(self, event):
         if event.buttons() & Qt.RightButton and self._right_drag_start:
             if not self._right_dragging:
@@ -686,6 +719,9 @@ class CodeNoNo(QWidget):
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_clicks")
             self.achievement_system.check_time_achievements()
+        # 添加金币
+        if hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(1)
         QTimer.singleShot(2000, lambda: self.set_state("idle"))
 
     def show_menu(self, pos):
@@ -719,6 +755,10 @@ class CodeNoNo(QWidget):
         status_action = QAction("📊 状态", self)
         status_action.triggered.connect(lambda: self.open_status_panel())
         menu.addAction(status_action)
+
+        shop_action = QAction("🛒 皮肤商店", self)
+        shop_action.triggered.connect(lambda: self.open_skin_shop())
+        menu.addAction(shop_action)
 
         menu.addSeparator()
 
@@ -890,6 +930,107 @@ class CodeNoNo(QWidget):
         self.set_state("happy")
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
+    def _on_coins_changed(self, coins):
+        """金币变化回调"""
+        # 可以在这里显示金币变化动画
+        pass
+
+    def open_skin_shop(self):
+        """打开皮肤商店"""
+        dialog = SkinShopDialog(self.skin_shop, parent=self)
+        dialog.skin_purchased.connect(self._on_skin_purchased)
+        dialog.skin_equipped.connect(self._on_skin_equipped)
+        dialog.exec_()
+
+    def _on_skin_purchased(self, skin_id):
+        """皮肤购买回调"""
+        self.show_chat("购买成功！", 2000)
+        self.play_sound("happy")
+
+    def _on_skin_equipped(self, skin_id):
+        """皮肤装备回调"""
+        # 这里可以切换皮肤动画
+        self.show_chat("皮肤已装备！", 2000)
+
+    def _on_festival_detected(self, festival_data):
+        """节日检测回调"""
+        name = festival_data.get("name", "")
+        icon = festival_data.get("icon", "🎉")
+        message = festival_data.get("message", f"{icon} {name}快乐！")
+        self.show_chat(message, 5000)
+        self.play_sound("happy")
+        self.set_state("happy")
+        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+
+    def _on_festival_reward(self, reward_data):
+        """节日奖励回调"""
+        rewards = reward_data.get("rewards", {})
+        coins = rewards.get("coins", 0)
+        exp = rewards.get("exp", 0)
+
+        if coins > 0 and hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(coins)
+        if exp > 0 and hasattr(self, 'growth'):
+            self.growth.add_exp(exp, "festival")
+
+        self.show_chat(f"🎁 获得节日奖励！", 3000)
+
+    def _on_random_event(self, event_data):
+        """随机事件回调"""
+        icon = event_data.get("icon", "✨")
+        description = event_data.get("description", "")
+        category = event_data.get("category", "neutral")
+        effects = event_data.get("effects", {})
+
+        # 显示事件消息
+        self.show_chat(f"{icon} {description}", 4000)
+
+        # 应用效果
+        if "happiness" in effects and hasattr(self, 'emotion'):
+            self.emotion.set_value("happiness",
+                                   self.emotion.get_value("happiness") + effects["happiness"])
+        if "coins" in effects and hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(effects["coins"])
+        if "exp" in effects and hasattr(self, 'growth'):
+            self.growth.add_exp(effects["exp"], "event")
+
+        # 根据事件类型播放不同动画和音效
+        if category == "positive":
+            self.play_sound("happy")
+            self.set_state("happy")
+        elif category == "negative":
+            self.play_sound("sad")
+            self.set_state("sad")
+        else:
+            self.set_state("idle")
+
+        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+
+    def _on_user_state_changed(self, state):
+        """用户状态变化回调"""
+        if state == "away":
+            # 用户离开，显示想念消息
+            QTimer.singleShot(5000, lambda: self.show_chat("你去哪里了？我好想你~", 3000))
+        elif state == "idle":
+            # 用户空闲，可以主动说话
+            message = self.scene_perception.get_status_message()
+            if message:
+                QTimer.singleShot(10000, lambda: self.show_chat(message, 3000))
+
+    def _on_time_context_changed(self, context):
+        """时间上下文变化回调"""
+        # 可以根据时间切换不同的行为模式
+        pass
+
+    def _on_memory_warning(self, memory_mb):
+        """内存警告回调"""
+        # 可以显示警告或自动优化
+        print(f"[Performance] 内存警告: {memory_mb:.1f}MB")
+
+    def _on_optimization_done(self, message):
+        """优化完成回调"""
+        print(f"[Performance] {message}")
+
     def setup_system_tray(self):
         """设置系统托盘"""
         # 检查系统托盘是否可用
@@ -1009,6 +1150,9 @@ class CodeNoNo(QWidget):
         # 更新成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_feeds")
+        # 添加金币
+        if hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(2)
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     def _on_play(self):
@@ -1023,6 +1167,9 @@ class CodeNoNo(QWidget):
         # 更新成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_plays")
+        # 添加金币
+        if hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(3)
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     # ==================== 鼠标悬停 ====================
