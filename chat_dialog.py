@@ -44,10 +44,11 @@ class ChatDialog(QDialog):
         "好的~", "喵~", "嗯！", "继续说~", "我明白了~",
     ]
 
-    def __init__(self, ai_chat=None, parent=None):
+    def __init__(self, ai_chat=None, ai_brain=None, parent=None):
         super().__init__(parent)
 
         self.ai_chat = ai_chat
+        self.ai_brain = ai_brain
         self.chat_history = []
         self.max_history = 50
 
@@ -194,7 +195,13 @@ class ChatDialog(QDialog):
 
     def generate_reply(self, user_message):
         """生成回复"""
-        # 首先尝试本地关键词回复
+        # 优先使用AI大脑
+        if self.ai_brain:
+            self.add_message("NoNo", "让我想想...", "thinking")
+            self.ai_brain.chat_async(user_message, callback=lambda r: self.show_ai_reply(r))
+            return
+
+        # 其次尝试本地关键词回复
         reply = self.get_local_reply(user_message)
 
         # 如果有AI聊天且本地没有匹配，尝试AI回复

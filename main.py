@@ -8,8 +8,8 @@ import sys
 import random
 import json
 from pathlib import Path
-from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect
-from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon, QPixmap
+from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect, QSystemTrayIcon
+from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon, QPixmap, QIcon
 from PyQt5.QtCore import Qt, QTimer, QSize, QRect, QPoint
 
 from gesture import GestureDetector
@@ -17,11 +17,15 @@ from sound_manager import SoundManager
 from skin_manager import SkinManager
 from settings_dialog import SettingsDialog
 from ai_chat import AIChat
+from ai_brain import AIBrain
 from animation_manager import AnimationManager, PetStateMachine
 from emotion_system import EmotionState
 from growth_system import GrowthSystem
 from chat_dialog import ChatDialog
 from status_panel import StatusPanel
+from reminder_system import ReminderSystem
+from achievement_system import AchievementSystem
+from data_manager import DataManager
 
 
 # ==================== 状态定义 ====================
@@ -249,6 +253,10 @@ class CodeNoNo(QWidget):
         # AI 对话
         self.ai_chat = AIChat(self.base_path / "config" / "ai_config.json")
 
+        # AI大脑（增强版）
+        self.ai_brain = AIBrain(self.base_path / "config" / "ai_brain_config.json")
+        self.ai_brain.emotion_detected.connect(self._on_user_emotion_detected)
+
         # 情绪系统
         self.emotion = EmotionState(self.base_path / "data" / "emotion.json")
         self.emotion.state_changed.connect(self._on_emotion_state_changed)
@@ -266,6 +274,20 @@ class CodeNoNo(QWidget):
 
         # 状态面板（延迟创建）
         self.status_panel = None
+
+        # 提醒系统
+        self.reminder_system = ReminderSystem(self.base_path / "data" / "reminders.json")
+        self.reminder_system.reminder_triggered.connect(self._on_reminder_triggered)
+
+        # 成就系统
+        self.achievement_system = AchievementSystem(self.base_path / "data" / "achievements.json")
+        self.achievement_system.achievement_unlocked.connect(self._on_achievement_unlocked)
+
+        # 数据管理器
+        self.data_manager = DataManager(self.base_path)
+
+        # 系统托盘
+        self.setup_system_tray()
 
         # 配置
         self.config = self._load_config()
@@ -660,6 +682,10 @@ class CodeNoNo(QWidget):
         # 添加经验值
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("click")
+        # 更新成就统计
+        if hasattr(self, 'achievement_system'):
+            self.achievement_system.increment_stat("total_clicks")
+            self.achievement_system.check_time_achievements()
         QTimer.singleShot(2000, lambda: self.set_state("idle"))
 
     def show_menu(self, pos):
@@ -716,6 +742,15 @@ class CodeNoNo(QWidget):
 
         menu.exec_(pos)
 
+    def closeEvent(self, event):
+        """关闭事件 - 最小化到托盘"""
+        if hasattr(self, 'tray_icon') and self.tray_icon.isVisible():
+            self.hide_to_tray()
+            event.ignore()
+        else:
+            self.quit_app()
+            event.accept()
+
     def quit_app(self):
         reply = QMessageBox.question(
             self, '退出', '确定要让 CodeNoNo 离开吗？',
@@ -723,6 +758,8 @@ class CodeNoNo(QWidget):
         )
         if reply == QMessageBox.Yes:
             self.gesture.stop()
+            if hasattr(self, 'tray_icon'):
+                self.tray_icon.hide()
             QApplication.quit()
 
     # ==================== 情绪系统 ====================
@@ -776,7 +813,11 @@ class CodeNoNo(QWidget):
     def open_chat_dialog(self):
         """打开对话窗口"""
         if self.chat_dialog is None:
-            self.chat_dialog = ChatDialog(ai_chat=self.ai_chat, parent=self)
+            self.chat_dialog = ChatDialog(
+                ai_chat=self.ai_chat,
+                ai_brain=self.ai_brain,
+                parent=self
+            )
             self.chat_dialog.message_sent.connect(self._on_chat_message)
             self.chat_dialog.dialog_closed.connect(self._on_chat_closed)
         self.chat_dialog.show()
@@ -790,6 +831,9 @@ class CodeNoNo(QWidget):
             self.growth.add_interaction_exp("talk")
         # 应用情绪效果
         self.apply_emotion_effect("talk")
+        # 更新成就统计
+        if hasattr(self, 'achievement_system'):
+            self.achievement_system.increment_stat("total_talks")
 
     def _on_chat_closed(self):
         """对话窗口关闭"""
@@ -812,6 +856,147 @@ class CodeNoNo(QWidget):
         """状态面板关闭"""
         pass
 
+    def _on_user_emotion_detected(self, emotion):
+        """检测到用户情感"""
+        # 根据用户情感调整宠物行为
+        if emotion == "negative":
+            # 用户心情不好，给予安慰
+            self.apply_emotion_effect("talk")
+        elif emotion == "positive":
+            # 用户心情好，一起开心
+            self.apply_emotion_effect("pet")
+
+    def _on_reminder_triggered(self, reminder_data):
+        """提醒触发回调"""
+        # 显示提醒消息
+        message = reminder_data.get("message", "")
+        icon = reminder_data.get("icon", "⏰")
+        self.show_chat(f"{icon} {message}", 5000)
+
+        # 播放提醒音效
+        if reminder_data.get("sound", True):
+            self.play_sound("greeting")
+
+        # 切换到提醒动画
+        self.set_state("wave")
+        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+
+    def _on_achievement_unlocked(self, achievement_data):
+        """成就解锁回调"""
+        name = achievement_data.get("name", "")
+        icon = achievement_data.get("icon", "🏆")
+        self.show_chat(f"{icon} 解锁成就: {name}！", 4000)
+        self.play_sound("happy")
+        self.set_state("happy")
+        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+
+    def setup_system_tray(self):
+        """设置系统托盘"""
+        # 检查系统托盘是否可用
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            print("[Tray] 系统托盘不可用")
+            return
+
+        # 创建托盘图标
+        self.tray_icon = QSystemTrayIcon(self)
+
+        # 尝试加载图标
+        icon_path = self.base_path / "assets" / "images" / "idle.gif"
+        if icon_path.exists():
+            # 从GIF创建图标
+            movie = QMovie(str(icon_path))
+            movie.jumpToFrame(0)
+            pixmap = movie.currentPixmap()
+            icon = QIcon(pixmap)
+        else:
+            # 使用默认图标
+            icon = self.style().standardIcon(QApplication.style().SP_ComputerIcon)
+
+        self.tray_icon.setIcon(icon)
+        self.tray_icon.setToolTip("超能NoNo桌宠")
+
+        # 创建托盘菜单
+        tray_menu = QMenu()
+
+        show_action = QAction("显示桌宠", self)
+        show_action.triggered.connect(self.show_from_tray)
+        tray_menu.addAction(show_action)
+
+        tray_menu.addSeparator()
+
+        chat_action = QAction("💬 对话", self)
+        chat_action.triggered.connect(self.open_chat_dialog)
+        tray_menu.addAction(chat_action)
+
+        feed_action = QAction("🍖 喂食", self)
+        feed_action.triggered.connect(self._on_feed)
+        tray_menu.addAction(feed_action)
+
+        play_action = QAction("🎾 玩耍", self)
+        play_action.triggered.connect(self._on_play)
+        tray_menu.addAction(play_action)
+
+        tray_menu.addSeparator()
+
+        status_action = QAction("📊 状态", self)
+        status_action.triggered.connect(self.open_status_panel)
+        tray_menu.addAction(status_action)
+
+        settings_action = QAction("⚙️ 设置", self)
+        settings_action.triggered.connect(self.open_settings)
+        tray_menu.addAction(settings_action)
+
+        tray_menu.addSeparator()
+
+        quit_action = QAction("退出", self)
+        quit_action.triggered.connect(self.quit_app)
+        tray_menu.addAction(quit_action)
+
+        self.tray_icon.setContextMenu(tray_menu)
+
+        # 连接信号
+        self.tray_icon.activated.connect(self.on_tray_icon_activated)
+
+        # 显示托盘图标
+        self.tray_icon.show()
+
+    def on_tray_icon_activated(self, reason):
+        """托盘图标被点击"""
+        if reason == QSystemTrayIcon.DoubleClick:
+            self.show_from_tray()
+        elif reason == QSystemTrayIcon.Trigger:
+            # 单击显示/隐藏
+            if self.isVisible():
+                self.hide()
+            else:
+                self.show_from_tray()
+
+    def show_from_tray(self):
+        """从托盘显示"""
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def hide_to_tray(self):
+        """隐藏到托盘"""
+        self.hide()
+        self.tray_icon.showMessage(
+            "超能NoNo",
+            "桌宠已最小化到系统托盘",
+            QSystemTrayIcon.Information,
+            2000
+        )
+
+    def show_tray_notification(self, title, message, duration=2000):
+        """显示托盘通知"""
+        if hasattr(self, 'tray_icon'):
+            self.tray_icon.showMessage(
+                title,
+                message,
+                QSystemTrayIcon.Information,
+                duration
+            )
+
     def _on_feed(self):
         """喂食操作"""
         self.set_state("eat")
@@ -821,6 +1006,9 @@ class CodeNoNo(QWidget):
         # 添加经验值
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("feed")
+        # 更新成就统计
+        if hasattr(self, 'achievement_system'):
+            self.achievement_system.increment_stat("total_feeds")
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     def _on_play(self):
@@ -832,6 +1020,9 @@ class CodeNoNo(QWidget):
         # 添加经验值
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("play")
+        # 更新成就统计
+        if hasattr(self, 'achievement_system'):
+            self.achievement_system.increment_stat("total_plays")
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     # ==================== 鼠标悬停 ====================
