@@ -107,6 +107,8 @@ class GestureDetector(QThread):
         smooth_result = "none"
         timestamp = 0
         window_closed = True  # 默认不显示窗口
+        start_time = time.time()
+        WINDOW_DURATION = 3  # 调试窗口显示时长（秒）
 
         while self._running:
             ret, frame = cap.read()

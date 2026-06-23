@@ -189,12 +189,8 @@ class GrowthSystem(QObject):
                 if old_stage != new_stage:
                     self.stage_changed.emit(new_stage)
 
-                # 检查等级奖励
+                # 检查等级奖励并发送升级信号
                 reward = self.LEVEL_REWARDS.get(self.level, {})
-                if reward:
-                    self.level_up.emit(self.level, reward)
-
-                # 发送升级信号
                 self.level_up.emit(self.level, reward)
             else:
                 break

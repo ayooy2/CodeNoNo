@@ -242,8 +242,9 @@ class CodeNoNo(QWidget):
         self.setGraphicsEffect(shadow)
 
         # 加载动画
+        # 始终初始化movies字典，以防Lottie没有某个状态时使用GIF备用
+        self.movies = {}
         if not self.use_lottie:
-            self.movies = {}
             self.load_movies()
 
         self.set_state("idle")
@@ -325,7 +326,10 @@ class CodeNoNo(QWidget):
         self.settings_dlg = None
 
         screen = QApplication.primaryScreen().geometry()
-        self.move(screen.width() - 150, screen.height() - 200)
+        # 将窗口放在屏幕中央
+        x = (screen.width() - self.pet_w) // 2
+        y = (screen.height() - self.pet_h) // 2
+        self.move(x, y)
 
         # 随机动作定时器
         self.state_timer = QTimer()
@@ -551,7 +555,7 @@ class CodeNoNo(QWidget):
     def chat_with_ai(self, user_text):
         """与 AI 对话"""
         if self.ai_chat is None:
-            self.bubble.set_message("AI模块未启用", 2000)
+            self.show_chat("AI模块未启用", 2000)
             return
         self.set_state("waiting")
         self.play_sound("greeting")
@@ -762,10 +766,12 @@ class CodeNoNo(QWidget):
 
         menu.addSeparator()
 
+        # 动画演示子菜单
+        demo_menu = menu.addMenu("🎬 动画演示")
         for state_name, info in STATES.items():
             action = QAction(f"{info['desc']} ({state_name})", self)
-            action.triggered.connect(lambda checked, s=state_name: self.set_state(s))
-            menu.addAction(action)
+            action.triggered.connect(lambda checked, s=state_name: self.set_state(s, track_play=True))
+            demo_menu.addAction(action)
 
         menu.addSeparator()
 
@@ -918,7 +924,7 @@ class CodeNoNo(QWidget):
             self.play_sound("greeting")
 
         # 切换到提醒动画
-        self.set_state("wave")
+        self.set_state("waving")
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     def _on_achievement_unlocked(self, achievement_data):
