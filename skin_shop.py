@@ -168,6 +168,18 @@ class SkinShop(QObject):
 
     def _load_data(self):
         """加载数据"""
+        # 先添加默认皮肤
+        for skin_id, config in self.DEFAULT_SKINS.items():
+            if skin_id not in self.skins:
+                skin_path = Path(__file__).parent / "assets" / "skins" / skin_id
+                preview_path = skin_path / "preview.png" if skin_path.exists() else None
+                self.skins[skin_id] = SkinItem(
+                    skin_id=skin_id,
+                    preview_path=str(preview_path) if preview_path else None,
+                    **config
+                )
+
+        # 然后从文件加载保存的状态
         if self.data_path.exists():
             try:
                 with open(self.data_path, 'r', encoding='utf-8') as f:
@@ -187,17 +199,6 @@ class SkinShop(QObject):
 
             except Exception as e:
                 print(f"[SkinShop] 加载数据失败: {e}")
-
-        # 添加默认皮肤（如果不存在）
-        for skin_id, config in self.DEFAULT_SKINS.items():
-            if skin_id not in self.skins:
-                skin_path = Path(__file__).parent / "assets" / "skins" / skin_id
-                preview_path = skin_path / "preview.png" if skin_path.exists() else None
-                self.skins[skin_id] = SkinItem(
-                    skin_id=skin_id,
-                    preview_path=str(preview_path) if preview_path else None,
-                    **config
-                )
 
     def _save_data(self):
         """保存数据"""

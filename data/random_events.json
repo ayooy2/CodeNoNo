@@ -17,8 +17,14 @@
       "name": "幸运时刻",
       "time": "2026-06-24 09:09:27",
       "category": "positive"
+    },
+    {
+      "id": "have_nightmare",
+      "name": "做噩梦",
+      "time": "2026-06-24 09:16:27",
+      "category": "negative"
     }
   ],
-  "last_trigger_time": 1782263367.5885592,
-  "timestamp": "2026-06-24 09:09:27"
+  "last_trigger_time": 1782263787.5836003,
+  "timestamp": "2026-06-24 09:16:27"
 }
