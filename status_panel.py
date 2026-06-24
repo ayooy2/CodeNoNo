@@ -15,14 +15,17 @@ class StatusPanel(QWidget):
     # 信号
     panel_closed = pyqtSignal()
 
-    def __init__(self, emotion_system=None, growth_system=None, parent=None):
+    def __init__(self, emotion_system=None, growth_system=None,
+                 skin_shop=None, achievement_system=None, parent=None):
         super().__init__(parent)
 
         self.emotion = emotion_system
         self.growth = growth_system
+        self.skin_shop = skin_shop
+        self.achievement_system = achievement_system
 
         self.setWindowTitle("NoNo状态")
-        self.setFixedSize(300, 500)
+        self.setFixedSize(300, 600)
         self.setWindowFlags(Qt.Dialog | Qt.WindowStaysOnTopHint | Qt.Tool)
 
         self.init_ui()
@@ -235,6 +238,75 @@ class StatusPanel(QWidget):
 
         layout.addWidget(stats_group)
 
+        # 金币和成就组
+        shop_group = QGroupBox("金币与成就")
+        shop_group.setStyleSheet("""
+            QGroupBox {
+                font-size: 14px;
+                font-weight: bold;
+                color: #ecf6ff;
+                border: 1px solid rgba(64, 202, 255, 0.3);
+                border-radius: 8px;
+                margin-top: 10px;
+                padding-top: 15px;
+            }
+            QGroupBox::title {
+                subcontrol-origin: margin;
+                left: 10px;
+                padding: 0 5px;
+            }
+        """)
+        shop_layout = QVBoxLayout(shop_group)
+
+        # 金币显示
+        self.coins_label = QLabel("金币: 0")
+        self.coins_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #dcdcaa;")
+        shop_layout.addWidget(self.coins_label)
+
+        # 心情分数
+        self.mood_label = QLabel("心情分数: 50")
+        self.mood_label.setStyleSheet("font-size: 12px; color: #FF6B9D;")
+        shop_layout.addWidget(self.mood_label)
+
+        # 成就进度
+        self.achievement_label = QLabel("成就: 0/0")
+        self.achievement_label.setStyleSheet("font-size: 12px; color: #4ec9b0;")
+        shop_layout.addWidget(self.achievement_label)
+
+        # 成就进度条
+        ach_layout = QHBoxLayout()
+        ach_name_label = QLabel("进度:")
+        ach_name_label.setFixedWidth(50)
+        ach_name_label.setStyleSheet("color: #4ec9b0;")
+        ach_layout.addWidget(ach_name_label)
+
+        self.ach_bar = QProgressBar()
+        self.ach_bar.setRange(0, 100)
+        self.ach_bar.setTextVisible(False)
+        self.ach_bar.setFixedHeight(12)
+        self.ach_bar.setStyleSheet("""
+            QProgressBar {
+                border: 1px solid #555;
+                border-radius: 5px;
+                background: #333;
+            }
+            QProgressBar::chunk {
+                background: #4ec9b0;
+                border-radius: 5px;
+            }
+        """)
+        ach_layout.addWidget(self.ach_bar)
+
+        self.ach_percent_label = QLabel("0%")
+        self.ach_percent_label.setFixedWidth(40)
+        self.ach_percent_label.setAlignment(Qt.AlignRight)
+        self.ach_percent_label.setStyleSheet("color: #4ec9b0;")
+        ach_layout.addWidget(self.ach_percent_label)
+
+        shop_layout.addLayout(ach_layout)
+
+        layout.addWidget(shop_group)
+
         # 按钮区域
         btn_layout = QHBoxLayout()
 
@@ -296,6 +368,10 @@ class StatusPanel(QWidget):
                 bar_info["bar"].setValue(int(value))
                 bar_info["value_label"].setText(f"{value:.0f}")
 
+            # 更新心情分数
+            mood_score = self.emotion.get_mood_score()
+            self.mood_label.setText(f"心情分数: {mood_score:.0f}")
+
         # 更新成长状态
         if self.growth:
             level = self.growth.get_level()
@@ -317,6 +393,21 @@ class StatusPanel(QWidget):
             self.stats_labels["feeds"].setText(f"喂食次数: {stats.get('total_feeds', 0)}")
             self.stats_labels["plays"].setText(f"玩耍次数: {stats.get('total_plays', 0)}")
             self.stats_labels["streak"].setText(f"连续登录: {stats.get('daily_streak', 0)}天")
+
+        # 更新金币
+        if self.skin_shop:
+            coins = self.skin_shop.get_coins()
+            self.coins_label.setText(f"金币: {coins}")
+
+        # 更新成就进度
+        if self.achievement_system:
+            progress = self.achievement_system.get_progress()
+            total = progress.get("total", 0)
+            unlocked = progress.get("unlocked", 0)
+            percentage = progress.get("percentage", 0)
+            self.achievement_label.setText(f"成就: {unlocked}/{total}")
+            self.ach_bar.setValue(int(percentage))
+            self.ach_percent_label.setText(f"{percentage:.0f}%")
 
     def closeEvent(self, event):
         """关闭事件"""

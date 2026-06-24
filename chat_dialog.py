@@ -18,6 +18,7 @@ class ChatDialog(QDialog):
     # 信号
     message_sent = pyqtSignal(str)  # 发送消息信号
     dialog_closed = pyqtSignal()    # 窗口关闭信号
+    emotion_feedback = pyqtSignal(str)  # 情绪反馈信号
 
     # 本地回复关键词
     KEYWORD_REPLIES = {
@@ -182,8 +183,11 @@ class ChatDialog(QDialog):
         # 清空输入框
         self.input_field.clear()
 
-        # 发送信号
+        # 发送信号（触发情绪、成长、金币效果）
         self.message_sent.emit(message)
+
+        # 显示互动反馈
+        self.add_system_message("心情+5, 亲密+10, 经验+20, 金币+1")
 
         # 生成回复
         QTimer.singleShot(500, lambda: self.generate_reply(message))
@@ -226,6 +230,19 @@ class ChatDialog(QDialog):
     def show_ai_reply(self, reply):
         """显示AI回复"""
         self.add_message("NoNo", reply, "ai")
+
+    def add_system_message(self, message):
+        """添加系统反馈消息（显示互动效果）"""
+        html = f'''
+        <div style="margin: 3px 0; text-align: center;">
+            <span style="color: #666; font-size: 11px; font-style: italic;">{message}</span>
+        </div>
+        '''
+        self.chat_display.append(html)
+
+        # 滚动到底部
+        scrollbar = self.chat_display.verticalScrollBar()
+        scrollbar.setValue(scrollbar.maximum())
 
     def add_message(self, sender, message, msg_type="user"):
         """添加消息到显示区域"""

@@ -7,14 +7,10 @@ Lottie 骨骼动画支持
 import sys
 import random
 import json
-import socket
 from pathlib import Path
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect, QSystemTrayIcon
 from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon, QPixmap, QIcon
 from PyQt5.QtCore import Qt, QTimer, QSize, QRect, QPoint
-
-# 单实例锁端口
-SINGLE_INSTANCE_PORT = 18932
 
 from gesture import GestureDetector
 from sound_manager import SoundManager
@@ -552,7 +548,11 @@ class CodeNoNo(QWidget):
     # ==================== AI 对话 ====================
 
     def show_ai_reply(self, reply):
-        """显示 AI 回复"""
+        """显示 AI 回复 - 通过 QTimer 调度回主线程确保线程安全"""
+        QTimer.singleShot(0, lambda: self._do_show_ai_reply(reply))
+
+    def _do_show_ai_reply(self, reply):
+        """在主线程中显示 AI 回复"""
         self.show_chat(reply, 4000)
         self.set_state("idle")
 
@@ -867,9 +867,10 @@ class CodeNoNo(QWidget):
             QTimer.singleShot(3500, lambda: self.show_chat(reward["message"], 3000))
 
     def _on_exp_gained(self, amount, reason):
-        """获得经验值回调"""
-        # 可以在这里添加经验值获得的视觉反馈
-        pass
+        """获得经验值回调 - 更新成就系统中的等级统计"""
+        # 同步等级到成就系统
+        if hasattr(self, 'achievement_system') and hasattr(self, 'growth'):
+            self.achievement_system.update_stats(level=self.growth.get_level())
 
     def open_chat_dialog(self):
         """打开对话窗口"""
@@ -886,19 +887,29 @@ class CodeNoNo(QWidget):
         self.chat_dialog.activateWindow()
 
     def _on_chat_message(self, message):
-        """收到对话消息"""
-        # 添加对话经验值
+        """收到对话消息 - 影响情绪和成长系统"""
+        # 应用情绪效果（快乐度+5, 亲密度+10, 精力-3）
+        self.apply_emotion_effect("talk")
+
+        # 添加对话经验值（+20）
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("talk")
-        # 应用情绪效果
-        self.apply_emotion_effect("talk")
+
         # 更新成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_talks")
+            self.achievement_system.check_time_achievements()
+
+        # 对话金币奖励（+1）
+        if hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(1)
+
+        # 切换到等待动画表示在思考
+        self.set_state("waiting")
 
     def _on_chat_closed(self):
-        """对话窗口关闭"""
-        pass
+        """对话窗口关闭 - 恢复idle状态"""
+        self.set_state("idle")
 
     def open_status_panel(self):
         """打开状态面板"""
@@ -906,6 +917,8 @@ class CodeNoNo(QWidget):
             self.status_panel = StatusPanel(
                 emotion_system=self.emotion,
                 growth_system=self.growth,
+                skin_shop=getattr(self, 'skin_shop', None),
+                achievement_system=getattr(self, 'achievement_system', None),
                 parent=self
             )
             self.status_panel.panel_closed.connect(self._on_status_panel_closed)
@@ -1160,58 +1173,102 @@ class CodeNoNo(QWidget):
             )
 
     def _on_feed(self):
-        """喂食操作 - 恢复饱食度、增加快乐度、获得金币和经验"""
+        """喂食操作 - 恢复饱食度、提升心情、奖励金币和经验"""
         self.set_state("eat")
         self.play_sound("feed")
 
-        # 情绪效果：饱食度+30, 快乐度+5, 精力+5
-        if hasattr(self, 'emotion'):
-            self.emotion.apply_interaction("feed")
-            hunger = self.emotion.get_value("hunger")
-            happiness = self.emotion.get_value("happiness")
-            self.show_chat(f"好好吃！饱食度+30 🍖", 2500)
-        else:
-            self.show_chat("好好吃！", 2000)
+        # 记录喂食前的饱食度，用于计算实际恢复量
+        hunger_before = self.emotion.get_value("hunger") if hasattr(self, 'emotion') else 0
 
-        # 成长效果：经验值+10
+        # 应用情绪效果（饱食度+30, 心情+5, 精力+5）
+        self.apply_emotion_effect("feed")
+
+        # 计算实际恢复量（受上限100约束）
+        hunger_after = self.emotion.get_value("hunger") if hasattr(self, 'emotion') else 0
+        hunger_restored = max(0, int(hunger_after - hunger_before))
+
+        # 构建效果提示
+        effects_parts = []
+        if hunger_restored > 0:
+            effects_parts.append(f"+{hunger_restored}饱食")
+        effects_parts.append("+5心情")
+        effects_parts.append("+5精力")
+        effect_text = ", ".join(effects_parts)
+
+        # 显示恢复效果气泡
+        self.show_chat(f"好好吃！{effect_text}", 2500)
+
+        # 奖励金币和经验
+        coins_earned = 2
+        exp_earned = 10
+        if hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(coins_earned)
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("feed")
 
-        # 成就统计
+        # 更新成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_feeds")
+            self.achievement_system.check_time_achievements()
 
-        # 金币奖励：+2
-        if hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(2)
+        # 延迟显示奖励气泡
+        QTimer.singleShot(2800, lambda: self.show_chat(
+            f"+{coins_earned}金币  +{exp_earned}经验", 2000
+        ))
 
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     def _on_play(self):
-        """玩耍操作 - 增加快乐度和亲密度，消耗精力，获得金币和经验"""
+        """玩耍操作 - 提升快乐度和亲密度、消耗精力、奖励金币和经验"""
         self.set_state("play")
         self.play_sound("play")
 
-        # 情绪效果：快乐度+15, 亲密度+10, 精力-20
-        if hasattr(self, 'emotion'):
-            self.emotion.apply_interaction("play")
-            happiness = self.emotion.get_value("happiness")
-            affection = self.emotion.get_value("affection")
-            self.show_chat(f"一起玩！快乐度+15 🎾", 2500)
-        else:
-            self.show_chat("一起玩！", 2000)
+        # 记录玩耍前的情绪值
+        happiness_before = self.emotion.get_value("happiness") if hasattr(self, 'emotion') else 0
+        affection_before = self.emotion.get_value("affection") if hasattr(self, 'emotion') else 0
+        energy_before = self.emotion.get_value("energy") if hasattr(self, 'emotion') else 0
 
-        # 成长效果：经验值+15
+        # 应用情绪效果（快乐度+15, 亲密度+10, 精力-20）
+        self.apply_emotion_effect("play")
+
+        # 计算实际变化量
+        happiness_after = self.emotion.get_value("happiness") if hasattr(self, 'emotion') else 0
+        affection_after = self.emotion.get_value("affection") if hasattr(self, 'emotion') else 0
+        energy_after = self.emotion.get_value("energy") if hasattr(self, 'emotion') else 0
+        happiness_gained = max(0, int(happiness_after - happiness_before))
+        affection_gained = max(0, int(affection_after - affection_before))
+        energy_used = max(0, int(energy_before - energy_after))
+
+        # 构建效果提示
+        effects_parts = []
+        if happiness_gained > 0:
+            effects_parts.append(f"+{happiness_gained}快乐")
+        if affection_gained > 0:
+            effects_parts.append(f"+{affection_gained}亲密")
+        if energy_used > 0:
+            effects_parts.append(f"-{energy_used}精力")
+        effect_text = ", ".join(effects_parts) if effects_parts else "开心！"
+
+        # 显示效果气泡
+        self.show_chat(f"一起玩！{effect_text}", 2500)
+
+        # 奖励金币和经验
+        coins_earned = 3
+        exp_earned = 15
+        if hasattr(self, 'skin_shop'):
+            self.skin_shop.add_coins(coins_earned)
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("play")
 
-        # 成就统计
+        # 更新成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_plays")
+            self.achievement_system.check_time_achievements()
 
-        # 金币奖励：+3
-        if hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(3)
+        # 延迟显示奖励气泡
+        QTimer.singleShot(2800, lambda: self.show_chat(
+            f"+{coins_earned}金币  +{exp_earned}经验", 2000
+        ))
 
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
