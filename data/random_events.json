@@ -11,8 +11,14 @@
       "name": "下雨了",
       "time": "2026-06-24 09:00:37",
       "category": "neutral"
+    },
+    {
+      "id": "lucky",
+      "name": "幸运时刻",
+      "time": "2026-06-24 09:09:27",
+      "category": "positive"
     }
   ],
-  "last_trigger_time": 1782262837.2851145,
-  "timestamp": "2026-06-24 09:00:37"
+  "last_trigger_time": 1782263367.5885592,
+  "timestamp": "2026-06-24 09:09:27"
 }

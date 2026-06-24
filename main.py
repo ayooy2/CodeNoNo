@@ -715,21 +715,32 @@ class CodeNoNo(QWidget):
             event.accept()
 
     def on_click(self):
+        """点击桌宠 - 增加快乐度和亲密度，获得金币和经验"""
         self.set_state("jumping")
         self.play_sound("click")
-        # 应用情绪效果
+
+        # 情绪效果：快乐度+5, 亲密度+3
         if hasattr(self, 'emotion'):
             self.emotion.apply_interaction("click")
-        # 添加经验值
+
+        # 成长效果：经验值+5
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("click")
-        # 更新成就统计
+
+        # 成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_clicks")
             self.achievement_system.check_time_achievements()
-        # 添加金币
+
+        # 金币奖励：+1
         if hasattr(self, 'skin_shop'):
             self.skin_shop.add_coins(1)
+
+        # 随机显示可爱回复
+        import random
+        replies = ["喵~", "嘻嘻", "好开心！", "再摸摸~", "喜欢你！"]
+        self.show_chat(random.choice(replies), 1500)
+
         QTimer.singleShot(2000, lambda: self.set_state("idle"))
 
     def show_menu(self, pos):
@@ -1149,37 +1160,59 @@ class CodeNoNo(QWidget):
             )
 
     def _on_feed(self):
-        """喂食操作"""
+        """喂食操作 - 恢复饱食度、增加快乐度、获得金币和经验"""
         self.set_state("eat")
         self.play_sound("feed")
-        self.show_chat("好好吃！", 2000)
-        self.apply_emotion_effect("feed")
-        # 添加经验值
+
+        # 情绪效果：饱食度+30, 快乐度+5, 精力+5
+        if hasattr(self, 'emotion'):
+            self.emotion.apply_interaction("feed")
+            hunger = self.emotion.get_value("hunger")
+            happiness = self.emotion.get_value("happiness")
+            self.show_chat(f"好好吃！饱食度+30 🍖", 2500)
+        else:
+            self.show_chat("好好吃！", 2000)
+
+        # 成长效果：经验值+10
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("feed")
-        # 更新成就统计
+
+        # 成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_feeds")
-        # 添加金币
+
+        # 金币奖励：+2
         if hasattr(self, 'skin_shop'):
             self.skin_shop.add_coins(2)
+
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     def _on_play(self):
-        """玩耍操作"""
+        """玩耍操作 - 增加快乐度和亲密度，消耗精力，获得金币和经验"""
         self.set_state("play")
         self.play_sound("play")
-        self.show_chat("一起玩！", 2000)
-        self.apply_emotion_effect("play")
-        # 添加经验值
+
+        # 情绪效果：快乐度+15, 亲密度+10, 精力-20
+        if hasattr(self, 'emotion'):
+            self.emotion.apply_interaction("play")
+            happiness = self.emotion.get_value("happiness")
+            affection = self.emotion.get_value("affection")
+            self.show_chat(f"一起玩！快乐度+15 🎾", 2500)
+        else:
+            self.show_chat("一起玩！", 2000)
+
+        # 成长效果：经验值+15
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("play")
-        # 更新成就统计
+
+        # 成就统计
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_plays")
-        # 添加金币
+
+        # 金币奖励：+3
         if hasattr(self, 'skin_shop'):
             self.skin_shop.add_coins(3)
+
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     # ==================== 鼠标悬停 ====================
