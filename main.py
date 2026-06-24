@@ -7,10 +7,14 @@ Lottie 骨骼动画支持
 import sys
 import random
 import json
+import socket
 from pathlib import Path
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect, QSystemTrayIcon
 from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon, QPixmap, QIcon
 from PyQt5.QtCore import Qt, QTimer, QSize, QRect, QPoint
+
+# 单实例锁端口
+SINGLE_INSTANCE_PORT = 18932
 
 from gesture import GestureDetector
 from sound_manager import SoundManager
@@ -1189,14 +1193,97 @@ class CodeNoNo(QWidget):
         self.setCursor(Qt.ArrowCursor)
 
 
+def check_single_instance():
+    """检查是否已有实例在运行，如果有则关闭旧实例"""
+    try:
+        # 尝试连接到锁定端口
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(0.5)
+        result = sock.connect_ex(('127.0.0.1', SINGLE_INSTANCE_PORT))
+        sock.close()
+
+        if result == 0:
+            # 端口已被占用，说明有旧实例在运行
+            # 发送关闭信号给旧实例
+            try:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.connect(('127.0.0.1', SINGLE_INSTANCE_PORT))
+                sock.send(b'QUIT')
+                sock.close()
+                # 等待旧实例关闭
+                import time
+                time.sleep(1)
+            except Exception:
+                pass
+            return True
+        return False
+    except Exception:
+        return False
+
+
+def acquire_single_instance_lock():
+    """获取单实例锁"""
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(('127.0.0.1', SINGLE_INSTANCE_PORT))
+        sock.listen(1)
+        return sock
+    except OSError:
+        return None
+
+
 def main():
+    # 单实例检查
+    had_old_instance = check_single_instance()
+
+    # 获取单实例锁
+    lock_socket = acquire_single_instance_lock()
+    if lock_socket is None:
+        # 如果刚关闭了旧实例，再试一次
+        if had_old_instance:
+            import time
+            time.sleep(0.5)
+            lock_socket = acquire_single_instance_lock()
+
+        if lock_socket is None:
+            print("CodeNoNo 已经在运行中！")
+            sys.exit(0)
+
     app = QApplication(sys.argv)
     app.setApplicationName("CodeNoNo")
 
     pet = CodeNoNo()
     pet.show()
 
-    sys.exit(app.exec_())
+    # 启动监听线程，等待关闭信号
+    def listen_for_quit():
+        while True:
+            try:
+                conn, addr = lock_socket.accept()
+                data = conn.recv(1024)
+                if data == b'QUIT':
+                    conn.close()
+                    # 在主线程中执行关闭
+                    QTimer.singleShot(0, app.quit)
+                    break
+                conn.close()
+            except Exception:
+                break
+
+    import threading
+    listener_thread = threading.Thread(target=listen_for_quit, daemon=True)
+    listener_thread.start()
+
+    exit_code = app.exec_()
+
+    # 清理锁
+    try:
+        lock_socket.close()
+    except Exception:
+        pass
+
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

@@ -5,8 +5,14 @@
       "name": "出太阳了",
       "time": "2026-06-24 00:06:51",
       "category": "neutral"
+    },
+    {
+      "id": "weather_rain",
+      "name": "下雨了",
+      "time": "2026-06-24 09:00:37",
+      "category": "neutral"
     }
   ],
-  "last_trigger_time": 1782230811.8490238,
-  "timestamp": "2026-06-24 00:06:51"
+  "last_trigger_time": 1782262837.2851145,
+  "timestamp": "2026-06-24 09:00:37"
 }
