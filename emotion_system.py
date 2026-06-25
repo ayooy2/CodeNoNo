@@ -39,7 +39,7 @@ class EmotionState(QObject):
     INTERACTION_EFFECTS = {
         "pet":     {"happiness": +10, "affection": +5, "energy": -2},
         "feed":    {"hunger": +30, "happiness": +5, "energy": +5},
-        "play":    {"happiness": +15, "energy": -20, "affection": +10},
+        "play":    {"happiness": +15, "energy": -20, "affection": +10, "hunger": -8},
         "talk":    {"happiness": +5, "affection": +10, "energy": -3},
         "sleep":   {"energy": +50, "hunger": -10, "happiness": +5},
         "ignore":  {"happiness": -5, "affection": -3},

@@ -5,6 +5,7 @@ Lottie 骨骼动画支持
 """
 
 import sys
+import time
 import random
 import json
 from pathlib import Path
@@ -61,6 +62,20 @@ LOTTIE_STATES = {
 }
 
 IDLE_STATES = ["idle", "waving", "jumping", "failed", "waiting", "running", "review"]
+
+# 喂食食物列表（emoji + 名称）
+FEED_FOODS = [
+    {"emoji": "🍖", "name": "烤肉"},
+    {"emoji": "🍣", "name": "寿司"},
+    {"emoji": "🍰", "name": "蛋糕"},
+    {"emoji": "🍩", "name": "甜甜圈"},
+    {"emoji": "🍙", "name": "饭团"},
+    {"emoji": "🍪", "name": "饼干"},
+    {"emoji": "🍎", "name": "苹果"},
+    {"emoji": "🧁", "name": "纸杯蛋糕"},
+    {"emoji": "🍜", "name": "拉面"},
+    {"emoji": "🥞", "name": "松饼"},
+]
 
 TEST_MESSAGES = [
     "你好呀！", "喵～", "今天天气不错", "在写代码吗？",
@@ -217,6 +232,10 @@ class CodeNoNo(QWidget):
         self._max_plays = 2
         self._is_playing_action = False
 
+        # 玩耍冷却时间（15秒）
+        self._last_play_time = 0
+        self._play_cooldown = 15
+
         # 手势召唤状态
         self._gesture_calling = False
         self._move_target = None
@@ -274,6 +293,12 @@ class CodeNoNo(QWidget):
 
         # 检查每日登录
         self.growth.check_daily_login()
+
+        # 喂食冷却（10秒）
+        self._feed_cooldown_active = False
+        self._feed_cooldown_timer = QTimer()
+        self._feed_cooldown_timer.setSingleShot(True)
+        self._feed_cooldown_timer.timeout.connect(self._on_feed_cooldown_end)
 
         # 对话窗口（延迟创建）
         self.chat_dialog = None
@@ -1170,38 +1195,80 @@ class CodeNoNo(QWidget):
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
     def _on_play(self):
-        """玩耍操作 - 提升快乐度和亲密度、消耗精力、奖励金币和经验"""
+        """玩耍操作 - 提升快乐度和亲密度、消耗精力、奖励经验"""
+
+        # 玩耍冷却检查（15秒内不能重复玩耍）
+        now = time.time()
+        elapsed = now - self._last_play_time
+        if elapsed < self._play_cooldown:
+            remaining = int(self._play_cooldown - elapsed)
+            self.show_chat(f"刚玩过呢，休息{remaining}秒再说~", 2000)
+            return
+
+        # 体力不足检查
+        energy = self.emotion.get_value("energy") if hasattr(self, 'emotion') else 100
+        if energy < 20:
+            self.show_chat("太累了，需要休息~", 2500)
+            self.set_state("sad")
+            QTimer.singleShot(2500, lambda: self.set_state("idle"))
+            return
+
+        # 心情已经很高检查
+        happiness = self.emotion.get_value("happiness") if hasattr(self, 'emotion') else 50
+        if happiness >= 90:
+            self.show_chat("已经很开心啦~", 2500)
+            self.set_state("happy")
+            QTimer.singleShot(2500, lambda: self.set_state("idle"))
+            return
+
+        # 更新冷却时间
+        self._last_play_time = now
+
+        # 播放玩耍动画
         self.set_state("play")
         self.play_sound("play")
+
+        # 随机选择玩耍方式
+        play_types = [
+            ("球球", "🎾"),
+            ("飞盘", "🥏"),
+            ("逗猫棒", "🪶"),
+        ]
+        play_name, play_emoji = random.choice(play_types)
 
         # 记录玩耍前的情绪值
         happiness_before = self.emotion.get_value("happiness") if hasattr(self, 'emotion') else 0
         affection_before = self.emotion.get_value("affection") if hasattr(self, 'emotion') else 0
         energy_before = self.emotion.get_value("energy") if hasattr(self, 'emotion') else 0
+        hunger_before = self.emotion.get_value("hunger") if hasattr(self, 'emotion') else 0
 
-        # 应用情绪效果（快乐度+15, 亲密度+10, 精力-20）
+        # 应用情绪效果（快乐度+15, 亲密度+10, 精力-20, 饱食度-8）
         self.apply_emotion_effect("play")
 
-        # 计算实际变化量
+        # 计算实际变化量（受上限/下限约束）
         happiness_after = self.emotion.get_value("happiness") if hasattr(self, 'emotion') else 0
         affection_after = self.emotion.get_value("affection") if hasattr(self, 'emotion') else 0
         energy_after = self.emotion.get_value("energy") if hasattr(self, 'emotion') else 0
+        hunger_after = self.emotion.get_value("hunger") if hasattr(self, 'emotion') else 0
         happiness_gained = max(0, int(happiness_after - happiness_before))
         affection_gained = max(0, int(affection_after - affection_before))
         energy_used = max(0, int(energy_before - energy_after))
+        hunger_used = max(0, int(hunger_before - hunger_after))
 
-        # 构建效果提示
+        # 构建详细效果提示
         effects_parts = []
         if happiness_gained > 0:
-            effects_parts.append(f"+{happiness_gained}快乐")
-        if affection_gained > 0:
-            effects_parts.append(f"+{affection_gained}亲密")
+            effects_parts.append(f"心情+{happiness_gained}")
         if energy_used > 0:
-            effects_parts.append(f"-{energy_used}精力")
-        effect_text = ", ".join(effects_parts) if effects_parts else "开心！"
+            effects_parts.append(f"体力-{energy_used}")
+        if hunger_used > 0:
+            effects_parts.append(f"饥饿+{hunger_used}")
+        if affection_gained > 0:
+            effects_parts.append(f"亲密+{affection_gained}")
+        effect_text = ", ".join(effects_parts) if effects_parts else "好开心！"
 
-        # 显示效果气泡
-        self.show_chat(f"一起玩！{effect_text}", 2500)
+        # 显示玩耍方式和详细效果气泡
+        self.show_chat(f"{play_emoji} {play_name}！{effect_text}", 3000)
 
         # 奖励经验
         if hasattr(self, 'growth'):
