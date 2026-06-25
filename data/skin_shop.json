@@ -1,5 +1,5 @@
 {
-  "coins": 9400,
+  "coins": 9103,
   "equipped_skin": "default",
   "skins": {
     "default": {
@@ -18,7 +18,7 @@
       "locked": false
     },
     "ninja": {
-      "locked": true
+      "locked": false
     },
     "wizard": {
       "locked": true
@@ -27,5 +27,5 @@
       "locked": true
     }
   },
-  "timestamp": "2026-06-25 00:22:51"
+  "timestamp": "2026-06-25 13:29:32"
 }

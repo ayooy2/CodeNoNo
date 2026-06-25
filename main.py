@@ -26,8 +26,6 @@ from status_panel import StatusPanel
 from reminder_system import ReminderSystem
 from achievement_system import AchievementSystem
 from data_manager import DataManager
-from skin_shop import SkinShop
-from skin_shop_dialog import SkinShopDialog
 from festival_system import FestivalSystem
 from random_event import RandomEventSystem
 from scene_perception import ScenePerception
@@ -293,10 +291,6 @@ class CodeNoNo(QWidget):
 
         # 数据管理器
         self.data_manager = DataManager(self.base_path)
-
-        # 皮肤商店
-        self.skin_shop = SkinShop(self.base_path / "data" / "skin_shop.json")
-        self.skin_shop.coins_changed.connect(self._on_coins_changed)
 
         # 节日系统
         self.festival_system = FestivalSystem(self.base_path / "data" / "festivals.json")
@@ -716,7 +710,7 @@ class CodeNoNo(QWidget):
             event.accept()
 
     def on_click(self):
-        """点击桌宠 - 增加快乐度和亲密度，获得金币和经验"""
+        """点击桌宠 - 增加快乐度和亲密度，获得经验"""
         self.set_state("jumping")
         self.play_sound("click")
 
@@ -732,10 +726,6 @@ class CodeNoNo(QWidget):
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_clicks")
             self.achievement_system.check_time_achievements()
-
-        # 金币奖励：+1
-        if hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(1)
 
         # 随机显示可爱回复
         import random
@@ -775,10 +765,6 @@ class CodeNoNo(QWidget):
         status_action = QAction("📊 状态", self)
         status_action.triggered.connect(lambda: self.open_status_panel())
         menu.addAction(status_action)
-
-        shop_action = QAction("🛒 皮肤商店", self)
-        shop_action.triggered.connect(lambda: self.open_skin_shop())
-        menu.addAction(shop_action)
 
         menu.addSeparator()
 
@@ -965,28 +951,6 @@ class CodeNoNo(QWidget):
         self.set_state("happy")
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
-    def _on_coins_changed(self, coins):
-        """金币变化回调"""
-        # 可以在这里显示金币变化动画
-        pass
-
-    def open_skin_shop(self):
-        """打开皮肤商店"""
-        dialog = SkinShopDialog(self.skin_shop, parent=self)
-        dialog.skin_purchased.connect(self._on_skin_purchased)
-        dialog.skin_equipped.connect(self._on_skin_equipped)
-        dialog.exec_()
-
-    def _on_skin_purchased(self, skin_id):
-        """皮肤购买回调"""
-        self.show_chat("购买成功！", 2000)
-        self.play_sound("happy")
-
-    def _on_skin_equipped(self, skin_id):
-        """皮肤装备回调"""
-        # 这里可以切换皮肤动画
-        self.show_chat("皮肤已装备！", 2000)
-
     def _on_festival_detected(self, festival_data):
         """节日检测回调"""
         name = festival_data.get("name", "")
@@ -1000,11 +964,8 @@ class CodeNoNo(QWidget):
     def _on_festival_reward(self, reward_data):
         """节日奖励回调"""
         rewards = reward_data.get("rewards", {})
-        coins = rewards.get("coins", 0)
         exp = rewards.get("exp", 0)
 
-        if coins > 0 and hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(coins)
         if exp > 0 and hasattr(self, 'growth'):
             self.growth.add_exp(exp, "festival")
 
@@ -1024,8 +985,6 @@ class CodeNoNo(QWidget):
         if "happiness" in effects and hasattr(self, 'emotion'):
             self.emotion.set_value("happiness",
                                    self.emotion.get_value("happiness") + effects["happiness"])
-        if "coins" in effects and hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(effects["coins"])
         if "exp" in effects and hasattr(self, 'growth'):
             self.growth.add_exp(effects["exp"], "event")
 
@@ -1199,11 +1158,7 @@ class CodeNoNo(QWidget):
         # 显示恢复效果气泡
         self.show_chat(f"好好吃！{effect_text}", 2500)
 
-        # 奖励金币和经验
-        coins_earned = 2
-        exp_earned = 10
-        if hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(coins_earned)
+        # 奖励经验
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("feed")
 
@@ -1211,11 +1166,6 @@ class CodeNoNo(QWidget):
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_feeds")
             self.achievement_system.check_time_achievements()
-
-        # 延迟显示奖励气泡
-        QTimer.singleShot(2800, lambda: self.show_chat(
-            f"+{coins_earned}金币  +{exp_earned}经验", 2000
-        ))
 
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
@@ -1253,11 +1203,7 @@ class CodeNoNo(QWidget):
         # 显示效果气泡
         self.show_chat(f"一起玩！{effect_text}", 2500)
 
-        # 奖励金币和经验
-        coins_earned = 3
-        exp_earned = 15
-        if hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(coins_earned)
+        # 奖励经验
         if hasattr(self, 'growth'):
             self.growth.add_interaction_exp("play")
 
@@ -1265,11 +1211,6 @@ class CodeNoNo(QWidget):
         if hasattr(self, 'achievement_system'):
             self.achievement_system.increment_stat("total_plays")
             self.achievement_system.check_time_achievements()
-
-        # 延迟显示奖励气泡
-        QTimer.singleShot(2800, lambda: self.show_chat(
-            f"+{coins_earned}金币  +{exp_earned}经验", 2000
-        ))
 
         QTimer.singleShot(3000, lambda: self.set_state("idle"))
 
