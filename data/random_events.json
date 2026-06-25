@@ -1,30 +1,606 @@
 {
   "history": [
     {
-      "id": "weather_sun",
-      "name": "出太阳了",
-      "time": "2026-06-24 00:06:51",
+      "id": "weather_rain",
+      "name": "下雨了",
+      "time": "2026-06-24 13:22:27",
       "category": "neutral"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 13:32:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 13:38:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 13:49:27",
+      "category": "positive"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 13:54:27",
+      "category": "positive"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 14:00:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 14:06:27",
+      "category": "positive"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 14:12:27",
+      "category": "positive"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 14:17:27",
+      "category": "positive"
     },
     {
       "id": "weather_rain",
       "name": "下雨了",
-      "time": "2026-06-24 09:00:37",
+      "time": "2026-06-24 14:23:27",
       "category": "neutral"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 14:32:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 14:42:27",
+      "category": "positive"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 14:48:27",
+      "category": "positive"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 14:54:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-24 15:09:27",
+      "category": "neutral"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 15:15:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 15:20:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 15:26:27",
+      "category": "neutral"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 15:33:27",
+      "category": "neutral"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 15:39:27",
+      "category": "negative"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 15:50:27",
+      "category": "neutral"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 15:55:27",
+      "category": "negative"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 16:03:27",
+      "category": "negative"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 16:10:27",
+      "category": "positive"
     },
     {
       "id": "lucky",
       "name": "幸运时刻",
-      "time": "2026-06-24 09:09:27",
+      "time": "2026-06-24 16:15:27",
       "category": "positive"
     },
     {
       "id": "have_nightmare",
       "name": "做噩梦",
-      "time": "2026-06-24 09:16:27",
+      "time": "2026-06-24 16:20:27",
+      "category": "negative"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 16:26:27",
+      "category": "positive"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 16:34:27",
+      "category": "negative"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 16:40:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 16:46:27",
+      "category": "neutral"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 16:52:27",
+      "category": "neutral"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 16:58:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-24 17:05:27",
+      "category": "neutral"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 17:10:27",
+      "category": "negative"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 17:16:27",
+      "category": "negative"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 17:24:27",
+      "category": "neutral"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 17:30:27",
+      "category": "neutral"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 17:37:27",
+      "category": "neutral"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 17:43:27",
+      "category": "neutral"
+    },
+    {
+      "id": "have_nightmare",
+      "name": "做噩梦",
+      "time": "2026-06-24 17:50:27",
+      "category": "negative"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 17:56:27",
+      "category": "negative"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 18:01:27",
+      "category": "neutral"
+    },
+    {
+      "id": "lucky",
+      "name": "幸运时刻",
+      "time": "2026-06-24 18:07:27",
+      "category": "positive"
+    },
+    {
+      "id": "have_nightmare",
+      "name": "做噩梦",
+      "time": "2026-06-24 18:13:27",
+      "category": "negative"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 18:24:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 18:31:27",
+      "category": "positive"
+    },
+    {
+      "id": "have_nightmare",
+      "name": "做噩梦",
+      "time": "2026-06-24 18:40:27",
+      "category": "negative"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 18:46:27",
+      "category": "negative"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 18:55:27",
+      "category": "negative"
+    },
+    {
+      "id": "have_nightmare",
+      "name": "做噩梦",
+      "time": "2026-06-24 19:00:27",
+      "category": "negative"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 19:06:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 19:11:27",
+      "category": "neutral"
+    },
+    {
+      "id": "lucky",
+      "name": "幸运时刻",
+      "time": "2026-06-24 19:17:27",
+      "category": "positive"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-24 19:25:27",
+      "category": "neutral"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 19:32:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 19:37:27",
+      "category": "neutral"
+    },
+    {
+      "id": "lucky",
+      "name": "幸运时刻",
+      "time": "2026-06-24 19:44:27",
+      "category": "positive"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 19:49:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 19:55:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 20:00:27",
+      "category": "neutral"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 20:07:27",
+      "category": "negative"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 20:14:27",
+      "category": "negative"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 20:21:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-24 20:29:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 20:36:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-24 20:43:27",
+      "category": "neutral"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 20:49:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 20:54:27",
+      "category": "positive"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 21:00:27",
+      "category": "positive"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 21:07:27",
+      "category": "neutral"
+    },
+    {
+      "id": "miss_you",
+      "name": "想念你",
+      "time": "2026-06-24 21:12:27",
+      "category": "negative"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 21:21:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-24 21:26:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 21:31:27",
+      "category": "positive"
+    },
+    {
+      "id": "weather_rain",
+      "name": "下雨了",
+      "time": "2026-06-24 21:38:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 21:44:27",
+      "category": "positive"
+    },
+    {
+      "id": "hear_music",
+      "name": "听到音乐",
+      "time": "2026-06-24 21:53:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 21:58:27",
+      "category": "positive"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 22:04:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 22:17:27",
+      "category": "positive"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 22:29:27",
+      "category": "positive"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 22:34:27",
+      "category": "positive"
+    },
+    {
+      "id": "have_nightmare",
+      "name": "做噩梦",
+      "time": "2026-06-24 22:41:27",
+      "category": "negative"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 22:51:27",
+      "category": "positive"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 23:00:27",
+      "category": "negative"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-24 23:06:27",
+      "category": "positive"
+    },
+    {
+      "id": "weather_rain",
+      "name": "下雨了",
+      "time": "2026-06-24 23:12:27",
+      "category": "neutral"
+    },
+    {
+      "id": "weather_sun",
+      "name": "出太阳了",
+      "time": "2026-06-24 23:20:27",
+      "category": "neutral"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 23:27:27",
+      "category": "negative"
+    },
+    {
+      "id": "have_nightmare",
+      "name": "做噩梦",
+      "time": "2026-06-24 23:33:27",
+      "category": "negative"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-24 23:38:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_butterfly",
+      "name": "看到蝴蝶",
+      "time": "2026-06-24 23:45:27",
+      "category": "neutral"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-24 23:50:27",
+      "category": "neutral"
+    },
+    {
+      "id": "weather_rain",
+      "name": "下雨了",
+      "time": "2026-06-24 23:59:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-25 00:05:27",
+      "category": "positive"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-25 00:10:27",
+      "category": "negative"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-25 00:17:27",
+      "category": "negative"
+    },
+    {
+      "id": "see_star",
+      "name": "看到星星",
+      "time": "2026-06-25 00:22:27",
+      "category": "neutral"
+    },
+    {
+      "id": "find_food",
+      "name": "发现食物",
+      "time": "2026-06-25 13:02:36",
+      "category": "positive"
+    },
+    {
+      "id": "feel_sick",
+      "name": "身体不适",
+      "time": "2026-06-25 13:10:36",
       "category": "negative"
     }
   ],
-  "last_trigger_time": 1782263787.5836003,
-  "timestamp": "2026-06-24 09:16:27"
+  "last_trigger_time": 1782364236.9855306,
+  "timestamp": "2026-06-25 13:10:36"
 }

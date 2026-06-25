@@ -1,0 +1,57 @@
+{
+  "drink_water": {
+    "id": "drink_water",
+    "name": "喝水提醒",
+    "message": "记得喝水哦！保持水分很重要~",
+    "icon": "💧",
+    "interval_minutes": 30,
+    "enabled": true,
+    "sound": true,
+    "last_triggered": "2026-06-25T12:59:36.971139",
+    "trigger_count": 31
+  },
+  "eye_rest": {
+    "id": "eye_rest",
+    "name": "眼睛休息",
+    "message": "看看远处，让眼睛休息一下！",
+    "icon": "👀",
+    "interval_minutes": 45,
+    "enabled": true,
+    "sound": true,
+    "last_triggered": "2026-06-25T12:59:36.972238",
+    "trigger_count": 21
+  },
+  "stretch": {
+    "id": "stretch",
+    "name": "伸展运动",
+    "message": "站起来活动一下吧！",
+    "icon": "🧘",
+    "interval_minutes": 60,
+    "enabled": true,
+    "sound": true,
+    "last_triggered": "2026-06-25T12:59:36.972238",
+    "trigger_count": 16
+  },
+  "posture": {
+    "id": "posture",
+    "name": "坐姿提醒",
+    "message": "注意坐姿哦！",
+    "icon": "💺",
+    "interval_minutes": 45,
+    "enabled": true,
+    "sound": true,
+    "last_triggered": "2026-06-25T12:59:36.973335",
+    "trigger_count": 21
+  },
+  "break_reminder": {
+    "id": "break_reminder",
+    "name": "休息提醒",
+    "message": "工作了一段时间，休息一下吧！",
+    "icon": "☕",
+    "interval_minutes": 90,
+    "enabled": true,
+    "sound": true,
+    "last_triggered": "2026-06-25T12:59:36.973335",
+    "trigger_count": 11
+  }
+}

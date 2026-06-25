@@ -13,7 +13,7 @@
         "exp": 10
       },
       "unlocked": true,
-      "unlock_time": "2026-06-24 00:05:11",
+      "unlock_time": "2026-06-25 00:22:43",
       "progress": 100
     },
     "click_master": {
@@ -30,7 +30,7 @@
       },
       "unlocked": false,
       "unlock_time": null,
-      "progress": 2.0
+      "progress": 3.0
     },
     "feed_lover": {
       "id": "feed_lover",
@@ -221,7 +221,7 @@
         "exp": 20
       },
       "unlocked": true,
-      "unlock_time": "2026-06-24 00:05:11",
+      "unlock_time": "2026-06-25 00:22:43",
       "progress": 100
     },
     "night_owl": {
@@ -237,7 +237,7 @@
         "exp": 20
       },
       "unlocked": true,
-      "unlock_time": "2026-06-24 00:05:11",
+      "unlock_time": "2026-06-25 00:22:43",
       "progress": 100
     },
     "mood_master": {
@@ -258,16 +258,16 @@
     }
   },
   "stats": {
-    "total_clicks": 2,
+    "total_clicks": 3,
     "total_feeds": 0,
     "total_plays": 0,
     "total_talks": 0,
     "days_together": 0,
     "daily_streak": 0,
-    "early_interactions": 3,
-    "late_interactions": 3,
+    "early_interactions": 4,
+    "late_interactions": 4,
     "max_happiness": 0,
     "level": 1
   },
-  "timestamp": "2026-06-24 00:05:11"
+  "timestamp": "2026-06-25 00:22:43"
 }

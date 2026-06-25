@@ -1,11 +1,11 @@
 {
   "values": {
-    "happiness": 39.52710726658503,
+    "happiness": 9.199986316760382,
     "energy": 0,
     "hunger": 0,
-    "affection": 28.26355363329251
+    "affection": 0
   },
-  "state": "tired",
-  "last_update": 1782263727.5712624,
-  "timestamp": "2026-06-24 09:15:27"
+  "state": "sad",
+  "last_update": 1782364236.9012306,
+  "timestamp": "2026-06-25 13:10:36"
 }

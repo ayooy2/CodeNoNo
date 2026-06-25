@@ -194,15 +194,16 @@ class CodeNoNo(QWidget):
         # Lottie 动画管理器
         self.anim_manager = AnimationManager(str(self.base_path / "assets"))
         self.state_machine = PetStateMachine(self.anim_manager)
-        self.use_lottie = len(self.anim_manager.get_available_states()) > 0
+        # 强制使用GIF动画模式（NoNo原始形象）
+        self.use_lottie = False
 
-        # 连接 Lottie 信号
+        # 连接 Lottie 信号（仅在Lottie模式下使用）
         if self.use_lottie:
             self.anim_manager.frame_changed.connect(self._on_lottie_frame)
             self.anim_manager.state_changed.connect(self._on_lottie_state_changed)
             print("Lottie 动画模式已启用")
         else:
-            print("使用 GIF 动画模式")
+            print("使用 GIF 动画模式（NoNo原始形象）")
 
         # 拖拽
         self._right_dragging = False

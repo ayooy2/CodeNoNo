@@ -1,16 +1,16 @@
 {
-  "level": 1,
-  "exp": 75,
-  "total_exp": 75,
+  "level": 2,
+  "exp": 10,
+  "total_exp": 110,
   "stats": {
-    "total_interactions": 5,
+    "total_interactions": 7,
     "total_feeds": 0,
     "total_plays": 0,
     "total_talks": 0,
-    "daily_streak": 2,
-    "last_login_date": "2026-06-24",
+    "daily_streak": 3,
+    "last_login_date": "2026-06-25",
     "first_login_date": "2026-06-23"
   },
   "achievements": [],
-  "timestamp": "2026-06-24 00:05:11"
+  "timestamp": "2026-06-25 12:59:36"
 }
