@@ -240,11 +240,19 @@ class AIBrain(QObject):
     def chat_async(self, message: str, callback: Callable = None):
         """异步对话"""
         import threading
-        thread = threading.Thread(
-            target=self.chat,
-            args=(message, callback),
-            daemon=True
-        )
+
+        def _run():
+            try:
+                self.chat(message, callback)
+            except Exception as e:
+                print(f"[AIBrain] 异步对话线程异常: {e}")
+                default_reply = self._get_default_reply(message)
+                self._add_to_history("user", message)
+                self._add_to_history("assistant", default_reply)
+                if callback:
+                    callback(default_reply)
+
+        thread = threading.Thread(target=_run, daemon=True)
         thread.start()
 
     def _get_local_reply(self, message: str) -> Optional[str]:
@@ -304,6 +312,7 @@ class AIBrain(QObject):
             messages=messages,
             max_tokens=self.config.get("max_tokens", 150),
             temperature=self.config.get("temperature", 0.7),
+            timeout=30
         )
 
         reply = response.choices[0].message.content

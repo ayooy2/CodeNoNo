@@ -41,8 +41,8 @@ class AIChat:
                 try:
                     with open(p, 'r', encoding='utf-8') as f:
                         default.update(json.load(f))
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"[AIChat] 加载配置失败: {e}")
         return default
 
     def _init_client(self):
@@ -50,8 +50,8 @@ class AIChat:
         if HAS_OPENAI and self.config.get("api_key"):
             try:
                 self.client = openai.OpenAI(api_key=self.config["api_key"])
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"[AIChat] AI客户端初始化失败: {e}")
 
     def is_available(self):
         return self.client is not None
@@ -74,7 +74,8 @@ class AIChat:
                 model=self.config.get("model", "gpt-3.5-turbo"),
                 messages=messages,
                 max_tokens=self.config.get("max_tokens", 150),
-                temperature=self.config.get("temperature", 0.7)
+                temperature=self.config.get("temperature", 0.7),
+                timeout=30
             )
             reply = response.choices[0].message.content
             self.history.append({"role": "assistant", "content": reply})
@@ -83,16 +84,28 @@ class AIChat:
             return reply
         except Exception as e:
             error_msg = f"AI请求失败: {e}"
+            print(f"[AIChat] {error_msg}")
             if self.on_error:
                 self.on_error(error_msg)
             reply = self._local_reply(message)
+            # 将fallback回复也加入历史，保持对话一致性
+            self.history.append({"role": "assistant", "content": reply})
             if callback:
                 callback(reply)
             return reply
 
     def chat_async(self, message, callback=None):
         """异步对话"""
-        threading.Thread(target=self.chat, args=(message, callback), daemon=True).start()
+        def _run():
+            try:
+                self.chat(message, callback)
+            except Exception as e:
+                print(f"[AIChat] 异步对话线程异常: {e}")
+                if self.on_error:
+                    self.on_error(f"对话异常: {e}")
+                if callback:
+                    callback("抱歉，出了点问题~")
+        threading.Thread(target=_run, daemon=True).start()
 
     def _local_reply(self, message):
         """本地回复（AI不可用时）"""

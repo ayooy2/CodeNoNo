@@ -824,6 +824,16 @@
     <div class="log-card">
 
       <div class="log-entry">
+        <div class="log-time">06-25<br>01:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-fix">修复</span>修复 AI 对话模块 API 调用无超时导致线程永久阻塞的问题</h3>
+          <p>ai_chat.py 和 ai_brain.py 的 API 调用统一添加 timeout=30 参数（30秒超时）；
+             chat_async 方法增加线程级别异常捕获，防止未处理异常导致线程静默死亡；
+             所有裸 except 块添加日志输出；修复 ai_chat.py 中对话失败时 fallback 回复未加入 history 的一致性问题。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
         <div class="log-time">06-25<br>00:00</div>
         <div class="log-body">
           <h3><span class="log-tag lt-fix">修复</span>数据保存改用原子写入，防止写入中断导致数据丢失</h3>
