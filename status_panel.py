@@ -381,6 +381,11 @@ class StatusPanel(QDialog):
 
         # 获取已解锁成就，按解锁时间倒序取最近 3 个
         unlocked_achs = self.achievement_system.get_unlocked_achievements()
+        if not unlocked_achs or not isinstance(unlocked_achs, dict):
+            self._lbl_no_ach.show()
+            for lbl in self._ach_labels:
+                lbl.hide()
+            return
         recent = sorted(unlocked_achs.values(),
                         key=lambda a: a.get("unlock_time") or "",
                         reverse=True)[:3]

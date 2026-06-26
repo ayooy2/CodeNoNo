@@ -33,6 +33,18 @@ from scene_perception import ScenePerception
 from performance_optimizer import PerformanceOptimizer
 
 
+# ==================== 工具函数 ====================
+
+def get_screen_geometry():
+    """安全获取屏幕几何信息，避免primaryScreen()返回None"""
+    screen = QApplication.primaryScreen()
+    if screen is None:
+        # 无显示器时返回默认值
+        from PyQt5.QtCore import QRect
+        return QRect(0, 0, 1920, 1080)
+    return screen.availableGeometry()
+
+
 # ==================== 状态定义 ====================
 
 STATES = {
@@ -105,7 +117,7 @@ class ChatBubble(QWidget):
         self.message = text
         self.opacity = 1.0
 
-        screen = QApplication.primaryScreen().availableGeometry()
+        screen = get_screen_geometry()
         pet_center_x = pet_x + pet_w / 2
 
         if pet_center_x < screen.left() + screen.width() * 0.3:
@@ -345,7 +357,7 @@ class CodeNoNo(QWidget):
         # 设置对话框（延迟创建）
         self.settings_dlg = None
 
-        screen = QApplication.primaryScreen().geometry()
+        screen = get_screen_geometry()
         # 将窗口放在屏幕中央
         x = (screen.width() - self.pet_w) // 2
         y = (screen.height() - self.pet_h) // 2
@@ -464,7 +476,7 @@ class CodeNoNo(QWidget):
         self._is_playing_action = False
         self.play_sound("greeting")
 
-        screen = QApplication.primaryScreen().availableGeometry()
+        screen = get_screen_geometry()
         target_x = screen.left() + screen.width() // 2 - self.pet_w // 2
         target_y = screen.top() + 20
 
@@ -511,7 +523,7 @@ class CodeNoNo(QWidget):
         if self._gesture_calling or self._right_dragging:
             return
 
-        screen = QApplication.primaryScreen().availableGeometry()
+        screen = get_screen_geometry()
         x = self.x()
         left_edge = screen.left()
         right_edge = screen.right() - self.pet_w
@@ -533,7 +545,7 @@ class CodeNoNo(QWidget):
         if self._gesture_calling or self._right_dragging:
             return
 
-        screen = QApplication.primaryScreen().availableGeometry()
+        screen = get_screen_geometry()
         x = self.x()
         y = self.y()
         left_edge = screen.left()
@@ -661,7 +673,7 @@ class CodeNoNo(QWidget):
         self.bubble.show_message(text, self.x(), self.y(), self.pet_w, self.pet_h, duration)
 
     def check_hidden(self):
-        screen = QApplication.primaryScreen().availableGeometry()
+        screen = get_screen_geometry()
         threshold_w = self.pet_w / 3
         threshold_h = self.pet_h / 3
 
@@ -754,7 +766,6 @@ class CodeNoNo(QWidget):
             self.achievement_system.check_time_achievements()
 
         # 随机显示可爱回复
-        import random
         replies = ["喵~", "嘻嘻", "好开心！", "再摸摸~", "喜欢你！"]
         self.show_chat(random.choice(replies), 1500)
 
@@ -831,9 +842,30 @@ class CodeNoNo(QWidget):
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
         if reply == QMessageBox.Yes:
-            self.gesture.stop()
+            # 停止所有定时器
+            if hasattr(self, '_move_timer'):
+                self._move_timer.stop()
+            if hasattr(self, '_edge_timer'):
+                self._edge_timer.stop()
+            if hasattr(self, '_feed_cooldown_timer'):
+                self._feed_cooldown_timer.stop()
+            if hasattr(self, 'state_timer'):
+                self.state_timer.stop()
+
+            # 停止手势检测
+            if hasattr(self, 'gesture'):
+                self.gesture.stop()
+
+            # 释放QMovie资源
+            if hasattr(self, 'movies'):
+                for movie in self.movies.values():
+                    movie.stop()
+                self.movies.clear()
+
+            # 隐藏托盘图标
             if hasattr(self, 'tray_icon'):
                 self.tray_icon.hide()
+
             QApplication.quit()
 
     # ==================== 情绪系统 ====================
@@ -914,10 +946,6 @@ class CodeNoNo(QWidget):
             self.achievement_system.increment_stat("total_talks")
             self.achievement_system.check_time_achievements()
 
-        # 对话金币奖励（+1）
-        if hasattr(self, 'skin_shop'):
-            self.skin_shop.add_coins(1)
-
         # 切换到等待动画表示在思考
         self.set_state("waiting")
 
@@ -931,7 +959,6 @@ class CodeNoNo(QWidget):
             self.status_panel = StatusPanel(
                 emotion_system=self.emotion,
                 growth_system=self.growth,
-                skin_shop=getattr(self, 'skin_shop', None),
                 achievement_system=getattr(self, 'achievement_system', None),
                 config=self.config,
                 state_ref=lambda: self.current_state,
@@ -1347,7 +1374,6 @@ def kill_old_instance():
     import subprocess
     try:
         # 获取当前进程ID
-        current_pid = os.getpid() if 'os' in dir() else None
         import os
         current_pid = os.getpid()
 
