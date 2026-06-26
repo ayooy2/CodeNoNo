@@ -4,8 +4,9 @@
 """
 
 import json
+import os
 import time
-from datetime import datetime
+from datetime import datetime, date
 from pathlib import Path
 from PyQt5.QtCore import QObject, pyqtSignal
 
@@ -311,8 +312,54 @@ class AchievementSystem(QObject):
             except Exception as e:
                 print(f"[Achievement] 加载数据失败: {e}")
 
+        # --- 修复 days_together：根据首次见面日期计算 ---
+        today = date.today()
+        today_str = today.isoformat()
+
+        first_seen = self.stats.get("first_seen_date")
+        if first_seen:
+            try:
+                first_seen_date = date.fromisoformat(first_seen)
+                self.stats["days_together"] = (today - first_seen_date).days + 1
+            except (ValueError, TypeError):
+                # 日期格式异常，重置为今天
+                self.stats["first_seen_date"] = today_str
+                self.stats["days_together"] = 1
+        else:
+            # 首次运行，记录今天为首次见面日期
+            self.stats["first_seen_date"] = today_str
+            self.stats["days_together"] = 1
+
+        # --- 修复 daily_streak：根据上次登录日期计算连续天数 ---
+        last_login = self.stats.get("last_login_date")
+        if last_login:
+            try:
+                last_login_date = date.fromisoformat(last_login)
+                diff = (today - last_login_date).days
+                if diff == 0:
+                    # 今天已经登录过，不修改 streak
+                    pass
+                elif diff == 1:
+                    # 连续登录，streak +1
+                    self.stats["daily_streak"] = self.stats.get("daily_streak", 0) + 1
+                else:
+                    # 中断了，重置为 1
+                    self.stats["daily_streak"] = 1
+            except (ValueError, TypeError):
+                self.stats["daily_streak"] = 1
+        else:
+            # 首次运行
+            self.stats["daily_streak"] = 1
+
+        # 记录今天为最后登录日期
+        self.stats["last_login_date"] = today_str
+
+        # 更新后保存一次，确保时间戳字段被持久化
+        self._save_data()
+
     def _save_data(self):
-        """保存数据"""
+        """保存数据（原子写入，防止数据丢失）"""
+        tmp_path = str(self.data_path) + '.tmp'
         try:
             self.data_path.parent.mkdir(parents=True, exist_ok=True)
             data = {
@@ -320,9 +367,12 @@ class AchievementSystem(QObject):
                 "stats": self.stats,
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
-            with open(self.data_path, 'w', encoding='utf-8') as f:
+            with open(tmp_path, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
+            os.replace(tmp_path, self.data_path)
         except Exception as e:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
             print(f"[Achievement] 保存数据失败: {e}")
 
     def update_stats(self, **kwargs):
@@ -347,6 +397,21 @@ class AchievementSystem(QObject):
         """增加统计数据"""
         if stat_name in self.stats:
             self.stats[stat_name] += amount
+            try:
+                self._check_achievements()
+            except Exception as e:
+                print(f"[Achievement] 检查成就时出错: {e}")
+            finally:
+                self._save_data()
+
+    def update_happiness(self, happiness_value):
+        """更新最大幸福度记录（用于情绪大师成就）
+
+        Args:
+            happiness_value: 当前幸福度值（0-100）
+        """
+        if happiness_value > self.stats.get("max_happiness", 0):
+            self.stats["max_happiness"] = happiness_value
             try:
                 self._check_achievements()
             except Exception as e:
