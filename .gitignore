@@ -36,7 +36,4 @@ ENV/
 Thumbs.db
 
 # 项目特定
-data/memory.json
 *.log
-a-parallel/
-hand_landmarker.task

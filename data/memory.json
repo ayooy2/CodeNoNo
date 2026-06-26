@@ -1,0 +1,119 @@
+{
+  "memories": [
+    {
+      "time": "2026-06-16 19:13:32",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 19:13:32",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 19:13:34",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 19:13:36",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 19:13:38",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 20:52:19",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 20:52:20",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 20:52:21",
+      "type": "feed",
+      "detail": "被喂食了"
+    },
+    {
+      "time": "2026-06-16 20:52:24",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 20:52:25",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 21:00:51",
+      "type": "sleep",
+      "detail": "去睡觉了"
+    },
+    {
+      "time": "2026-06-16 21:00:53",
+      "type": "feed",
+      "detail": "被喂食了"
+    },
+    {
+      "time": "2026-06-16 21:03:36",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 21:04:11",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 21:04:13",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 21:04:36",
+      "type": "feed",
+      "detail": "被喂食了"
+    },
+    {
+      "time": "2026-06-16 21:04:37",
+      "type": "play",
+      "detail": "一起玩耍"
+    },
+    {
+      "time": "2026-06-16 21:04:41",
+      "type": "sleep",
+      "detail": "去睡觉了"
+    },
+    {
+      "time": "2026-06-16 21:04:43",
+      "type": "wave",
+      "detail": "打了招呼"
+    },
+    {
+      "time": "2026-06-16 21:04:43",
+      "type": "click",
+      "detail": "被摸了头"
+    },
+    {
+      "time": "2026-06-16 21:05:49",
+      "type": "click",
+      "detail": "被摸了头"
+    }
+  ],
+  "stats": {
+    "total_clicks": 14,
+    "total_feeds": 3,
+    "total_plays": 1,
+    "total_drags": 0,
+    "first_meet": "2026-06-16 19:13:32",
+    "last_interaction": "2026-06-16 21:05:49",
+    "pet_name": "超能NoNo",
+    "days_together": 0
+  }
+}
