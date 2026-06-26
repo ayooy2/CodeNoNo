@@ -244,6 +244,10 @@ class CodeNoNo(QWidget):
         self._max_plays = 2
         self._is_playing_action = False
 
+        # 点击防抖（500ms内不能重复点击）
+        self._last_click_time = 0
+        self._click_cooldown = 0.5
+
         # 玩耍冷却时间（15秒）
         self._last_play_time = 0
         self._play_cooldown = 15
@@ -623,9 +627,10 @@ class CodeNoNo(QWidget):
         if config_path.exists():
             try:
                 with open(config_path, 'r', encoding='utf-8') as f:
-                    default.update(json.load(f))
-            except Exception:
-                pass
+                    loaded = json.load(f)
+                    default.update(loaded)
+            except Exception as e:
+                print(f"[Config] 加载配置失败: {e}")
         return default
 
     def _save_config(self):
@@ -724,7 +729,17 @@ class CodeNoNo(QWidget):
                 self.set_state("running-left")
 
             self._last_drag_pos = curr_pos
-            self.move(event.globalPos() - self._right_drag_start)
+
+            # 计算新位置并限制在屏幕范围内
+            new_pos = event.globalPos() - self._right_drag_start
+            screen = get_screen_geometry()
+            # 允许桌宠部分超出屏幕，但至少保留20%在屏幕内
+            min_visible = 20
+            x = max(screen.left() - self.pet_w + min_visible,
+                    min(new_pos.x(), screen.right() - min_visible))
+            y = max(screen.top() - self.pet_h + min_visible,
+                    min(new_pos.y(), screen.bottom() - min_visible))
+            self.move(x, y)
             event.accept()
 
     def mouseReleaseEvent(self, event):
@@ -749,6 +764,12 @@ class CodeNoNo(QWidget):
 
     def on_click(self):
         """点击桌宠 - 增加快乐度和亲密度，获得经验"""
+        # 防抖检查
+        now = time.time()
+        if now - self._last_click_time < self._click_cooldown:
+            return
+        self._last_click_time = now
+
         self.set_state("jumping")
         self.play_sound("click")
 

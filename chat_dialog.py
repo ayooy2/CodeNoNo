@@ -678,6 +678,12 @@ class ChatDialog(QDialog):
         if not message:
             return
 
+        # 限制消息最大长度
+        max_length = 500
+        if len(message) > max_length:
+            message = message[:max_length] + "..."
+            self._add_system_message(f"消息过长，已截断为{max_length}字")
+
         # 如果正在打字，先完成当前打字
         if self._typing_item and self._typing_item.is_typing():
             self._typing_item.finish_typing()

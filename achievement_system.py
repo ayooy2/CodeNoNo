@@ -335,28 +335,39 @@ class AchievementSystem(QObject):
                     self.stats[key] = value
 
         # 检查成就解锁
-        self._check_achievements()
-
-        # 保存数据
-        self._save_data()
+        try:
+            self._check_achievements()
+        except Exception as e:
+            print(f"[Achievement] 检查成就时出错: {e}")
+        finally:
+            # 保存数据
+            self._save_data()
 
     def increment_stat(self, stat_name, amount=1):
         """增加统计数据"""
         if stat_name in self.stats:
             self.stats[stat_name] += amount
-            self._check_achievements()
-            self._save_data()
+            try:
+                self._check_achievements()
+            except Exception as e:
+                print(f"[Achievement] 检查成就时出错: {e}")
+            finally:
+                self._save_data()
 
     def _check_achievements(self):
         """检查成就解锁"""
         for achievement_id, achievement in self.achievements.items():
-            if achievement.check_unlock(self.stats):
-                achievement.unlock()
-                self.achievement_unlocked.emit(achievement.to_dict())
+            try:
+                if achievement.check_unlock(self.stats):
+                    achievement.unlock()
+                    self.achievement_unlocked.emit(achievement.to_dict())
 
-            # 更新进度
-            achievement.update_progress(self.stats)
-            self.achievement_progress.emit(achievement_id, achievement.progress)
+                # 更新进度
+                achievement.update_progress(self.stats)
+                self.achievement_progress.emit(achievement_id, achievement.progress)
+            except Exception as e:
+                print(f"[Achievement] 检查成就 {achievement_id} 时出错: {e}")
+                continue
 
     def get_achievement(self, achievement_id):
         """获取成就"""
@@ -397,12 +408,12 @@ class AchievementSystem(QObject):
         """检查时间相关成就"""
         now = datetime.now()
 
-        # 检查早起成就
-        if now.hour < 6:
+        # 检查早起成就（早上5-7点）
+        if 5 <= now.hour < 7:
             self.increment_stat("early_interactions")
 
-        # 检查晚睡成就
-        if now.hour >= 0 and now.hour < 6:
+        # 检查晚睡成就（凌晨0-5点或晚上22-24点）
+        if now.hour < 5 or now.hour >= 22:
             self.increment_stat("late_interactions")
 
     def reset_achievement(self, achievement_id):
