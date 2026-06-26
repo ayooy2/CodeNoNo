@@ -275,6 +275,9 @@ class CodeNoNo(QWidget):
         shadow.setOffset(2, 2)
         self.setGraphicsEffect(shadow)
 
+        # 配置（提前加载，供子系统使用）
+        self.config = self._load_config()
+
         # 加载动画
         # 始终初始化movies字典，以防Lottie没有某个状态时使用GIF备用
         self.movies = {}
@@ -341,6 +344,12 @@ class CodeNoNo(QWidget):
         # 随机事件系统
         self.random_event_system = RandomEventSystem(self.base_path / "data" / "random_events.json")
         self.random_event_system.event_triggered.connect(self._on_random_event)
+        # 定期同步stats到随机事件系统（每30秒）
+        self._sync_stats_timer = QTimer()
+        self._sync_stats_timer.timeout.connect(self._sync_stats_to_random_event)
+        self._sync_stats_timer.start(30000)
+        # 初始同步
+        self._sync_stats_to_random_event()
 
         # 场景感知系统
         self.scene_perception = ScenePerception(self)
@@ -354,9 +363,6 @@ class CodeNoNo(QWidget):
 
         # 系统托盘
         self.setup_system_tray()
-
-        # 配置
-        self.config = self._load_config()
 
         # 设置对话框（延迟创建）
         self.settings_dlg = None
@@ -872,10 +878,31 @@ class CodeNoNo(QWidget):
                 self._feed_cooldown_timer.stop()
             if hasattr(self, 'state_timer'):
                 self.state_timer.stop()
+            if hasattr(self, '_sync_stats_timer'):
+                self._sync_stats_timer.stop()
+
+            # 停止子系统定时器
+            if hasattr(self, 'emotion') and hasattr(self.emotion, 'decay_timer'):
+                self.emotion.decay_timer.stop()
+            if hasattr(self, 'reminder_system') and hasattr(self.reminder_system, 'check_timer'):
+                self.reminder_system.check_timer.stop()
+            if hasattr(self, 'anim_manager') and hasattr(self.anim_manager, 'timer'):
+                self.anim_manager.timer.stop()
+            if hasattr(self, 'bubble'):
+                if hasattr(self.bubble, 'hide_timer'):
+                    self.bubble.hide_timer.stop()
+                if hasattr(self.bubble, 'fade_timer'):
+                    self.bubble.fade_timer.stop()
 
             # 停止手势检测
             if hasattr(self, 'gesture'):
                 self.gesture.stop()
+
+            # 保存数据
+            if hasattr(self, 'emotion'):
+                self.emotion.save()
+            if hasattr(self, 'growth'):
+                self.growth.save()
 
             # 释放QMovie资源
             if hasattr(self, 'movies'):
@@ -1047,6 +1074,23 @@ class CodeNoNo(QWidget):
             self.growth.add_exp(exp, "festival")
 
         self.show_chat(f"🎁 获得节日奖励！", 3000)
+
+    def _sync_stats_to_random_event(self):
+        """同步数据到随机事件系统"""
+        if not hasattr(self, 'random_event_system'):
+            return
+        stats = {}
+        # 从情绪系统获取数据
+        if hasattr(self, 'emotion'):
+            emotion_values = self.emotion.get_all_values()
+            stats.update(emotion_values)
+        # 从成长系统获取数据
+        if hasattr(self, 'growth'):
+            growth_stats = self.growth.get_stats()
+            stats.update(growth_stats)
+        # 更新随机事件系统的stats
+        if stats:
+            self.random_event_system.update_stats(stats)
 
     def _on_random_event(self, event_data):
         """随机事件回调"""

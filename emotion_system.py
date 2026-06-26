@@ -226,15 +226,23 @@ class EmotionState(QObject):
             with open(self.data_path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
 
-            # 恢复情绪值
+            # 恢复情绪值（带范围验证）
             if "values" in data:
                 for dim, value in data["values"].items():
                     if dim in self.DIMENSIONS:
-                        self.values[dim] = value
+                        config = self.DIMENSIONS[dim]
+                        # 钳制值到有效范围
+                        self.values[dim] = max(config["min"], min(config["max"], float(value)))
 
-            # 恢复时间戳
+            # 恢复时间戳（限制衰减量，避免长时间未运行导致的剧烈变化）
             if "last_update" in data:
-                self.last_update = data["last_update"]
+                last_update = data["last_update"]
+                # 如果上次更新超过1小时，限制为1小时前（避免大量衰减）
+                max_gap = 3600  # 1小时
+                if time.time() - last_update > max_gap:
+                    self.last_update = time.time() - max_gap
+                else:
+                    self.last_update = last_update
 
             # 更新状态
             self._update_state()

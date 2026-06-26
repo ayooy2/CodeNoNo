@@ -285,12 +285,20 @@ class AchievementSystem(QObject):
 
     def _load_data(self):
         """加载数据"""
+        # 先创建所有默认成就
+        for achievement_id, config in self.DEFAULT_ACHIEVEMENTS.items():
+            self.achievements[achievement_id] = Achievement(
+                achievement_id=achievement_id,
+                **config
+            )
+
+        # 再加载保存的状态覆盖默认值
         if self.data_path.exists():
             try:
                 with open(self.data_path, 'r', encoding='utf-8') as f:
                     data = json.load(f)
 
-                # 加载成就状态
+                # 加载成就状态（覆盖默认成就）
                 if "achievements" in data:
                     for achievement_id, achievement_data in data["achievements"].items():
                         if achievement_id in self.achievements:
@@ -302,14 +310,6 @@ class AchievementSystem(QObject):
 
             except Exception as e:
                 print(f"[Achievement] 加载数据失败: {e}")
-
-        # 添加默认成就（如果不存在）
-        for achievement_id, config in self.DEFAULT_ACHIEVEMENTS.items():
-            if achievement_id not in self.achievements:
-                self.achievements[achievement_id] = Achievement(
-                    achievement_id=achievement_id,
-                    **config
-                )
 
     def _save_data(self):
         """保存数据"""
