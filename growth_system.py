@@ -8,10 +8,13 @@ import os
 import time
 from pathlib import Path
 from PyQt5.QtCore import QObject, pyqtSignal
+from data_manager import atomic_json_save
 
 
 class GrowthSystem(QObject):
     """成长系统"""
+
+    MAX_LEVEL = 999  # 等级上限（与STAGES["senior"]["level_range"]上界一致）
 
     # 信号
     level_up = pyqtSignal(int, dict)      # (新等级, 奖励)
@@ -181,9 +184,8 @@ class GrowthSystem(QObject):
         return requirement
 
     def _check_level_up(self, old_level):
-        """检查是否升级（上限999级）"""
-        MAX_LEVEL = 999
-        while self.level < MAX_LEVEL:
+        """检查是否升级"""
+        while self.level < self.MAX_LEVEL:
             requirement = self._get_exp_requirement(self.level)
             if self.exp >= requirement:
                 self.exp -= requirement
@@ -212,7 +214,7 @@ class GrowthSystem(QObject):
     def _update_level(self):
         """更新等级（加载数据后）"""
         # 确保等级和经验值一致
-        while True:
+        while self.level < self.MAX_LEVEL:
             requirement = self._get_exp_requirement(self.level)
             if self.exp >= requirement:
                 self.exp -= requirement
@@ -276,7 +278,6 @@ class GrowthSystem(QObject):
 
     def save(self):
         """保存成长数据（原子写入，防止数据丢失）"""
-        tmp_path = str(self.data_path) + '.tmp'
         try:
             self.data_path.parent.mkdir(parents=True, exist_ok=True)
             data = {
@@ -287,12 +288,8 @@ class GrowthSystem(QObject):
                 "achievements": self.achievements,
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
-            with open(tmp_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-            os.replace(tmp_path, self.data_path)
+            atomic_json_save(self.data_path, data)
         except Exception as e:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
             print(f"[Growth] 保存失败: {e}")
 
     def load(self):

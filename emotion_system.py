@@ -8,6 +8,7 @@ import os
 import time
 from pathlib import Path
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal
+from data_manager import atomic_json_save
 
 
 class EmotionState(QObject):
@@ -205,7 +206,6 @@ class EmotionState(QObject):
 
     def save(self):
         """保存情绪数据（原子写入，防止数据丢失）"""
-        tmp_path = str(self.data_path) + '.tmp'
         try:
             self.data_path.parent.mkdir(parents=True, exist_ok=True)
             data = {
@@ -214,12 +214,8 @@ class EmotionState(QObject):
                 "last_update": self.last_update,
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
-            with open(tmp_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-            os.replace(tmp_path, self.data_path)
+            atomic_json_save(self.data_path, data)
         except Exception as e:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
             print(f"[Emotion] 保存失败: {e}")
 
     def load(self):

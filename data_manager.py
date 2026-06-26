@@ -3,12 +3,27 @@
 管理数据的备份、恢复、迁移和导出
 """
 
+import os
 import json
 import shutil
 import time
 from pathlib import Path
 from datetime import datetime
 from PyQt5.QtCore import QObject, pyqtSignal
+
+
+def atomic_json_save(path, data):
+    """原子写入JSON文件（写入.tmp后原子替换，失败时清理临时文件）"""
+    path = Path(path)
+    tmp_path = str(path) + '.tmp'
+    try:
+        with open(tmp_path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, path)
+    except Exception as e:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
 
 
 class DataManager(QObject):

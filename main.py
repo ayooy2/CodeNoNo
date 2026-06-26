@@ -4,10 +4,12 @@ CodeNoNo 桌宠
 Lottie 骨骼动画支持
 """
 
+import os
 import sys
 import time
 import random
 import json
+import subprocess
 from pathlib import Path
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect, QSystemTrayIcon
 from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QFontMetrics, QPolygon, QPixmap, QIcon
@@ -26,7 +28,7 @@ from chat_dialog import ChatDialog
 from status_panel import StatusPanel
 from reminder_system import ReminderSystem
 from achievement_system import AchievementSystem
-from data_manager import DataManager
+from data_manager import DataManager, atomic_json_save
 from festival_system import FestivalSystem
 from random_event import RandomEventSystem
 from scene_perception import ScenePerception
@@ -680,18 +682,9 @@ class CodeNoNo(QWidget):
 
     def _save_config(self):
         """保存配置文件（原子写入）"""
-        config_path = self.base_path / "config.json"
-        tmp_path = str(config_path) + '.tmp'
         try:
-            with open(tmp_path, 'w', encoding='utf-8') as f:
-                json.dump(self.config, f, ensure_ascii=False, indent=2)
-            os.replace(tmp_path, config_path)
+            atomic_json_save(self.base_path / "config.json", self.config)
         except Exception as e:
-            if os.path.exists(tmp_path):
-                try:
-                    os.remove(tmp_path)
-                except Exception:
-                    pass
             print(f"[Config] 保存失败: {e}")
 
     def open_settings(self):
@@ -1489,10 +1482,8 @@ class CodeNoNo(QWidget):
 
 def kill_old_instance():
     """查找并关闭旧的CodeNoNo进程（仅通过窗口标题匹配）"""
-    import subprocess
     try:
         # 获取当前进程ID
-        import os
         current_pid = os.getpid()
 
         # 通过wmic查找包含CodeNoNo的python进程（更精确）
@@ -1521,7 +1512,6 @@ def kill_old_instance():
                     continue
 
         if killed:
-            import time
             time.sleep(0.5)
 
         return killed

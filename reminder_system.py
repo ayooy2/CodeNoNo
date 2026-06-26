@@ -8,6 +8,7 @@ import os
 import time
 from pathlib import Path
 from datetime import datetime, timedelta
+from data_manager import atomic_json_save
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal
 
 
@@ -199,18 +200,13 @@ class ReminderSystem(QObject):
 
     def _save_reminders(self):
         """保存提醒（原子写入，防止数据丢失）"""
-        tmp_path = str(self.data_path) + '.tmp'
         try:
             self.data_path.parent.mkdir(parents=True, exist_ok=True)
             data = {}
             for reminder_id, reminder in self.reminders.items():
                 data[reminder_id] = reminder.to_dict()
-            with open(tmp_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-            os.replace(tmp_path, self.data_path)
+            atomic_json_save(self.data_path, data)
         except Exception as e:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
             print(f"[Reminder] 保存提醒失败: {e}")
 
     def _check_reminders(self):

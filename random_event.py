@@ -8,6 +8,7 @@ import os
 import random
 import time
 from pathlib import Path
+from data_manager import atomic_json_save
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal
 
 
@@ -235,19 +236,9 @@ class RandomEventSystem(QObject):
                 "last_trigger_time": self.last_trigger_time,
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
-            tmp_path = str(self.data_path) + ".tmp"
-            with open(tmp_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-            os.replace(tmp_path, str(self.data_path))
+            atomic_json_save(self.data_path, data)
         except Exception as e:
             print(f"[RandomEvent] 保存数据失败: {e}")
-            # 清理可能残留的临时文件
-            try:
-                tmp_path = str(self.data_path) + ".tmp"
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-            except Exception:
-                pass
 
     def update_stats(self, **kwargs):
         """更新统计数据"""
