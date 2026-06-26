@@ -138,8 +138,10 @@ class GrowthSystem(QObject):
         self.exp += amount
         self.total_exp += amount
 
-        # 更新统计
-        self.stats["total_interactions"] += 1
+        # 更新统计（只在真正的用户互动时递增total_interactions）
+        user_interactions = {"click", "feed", "play", "talk", "pet", "wave"}
+        if reason in user_interactions:
+            self.stats["total_interactions"] += 1
         if reason == "feed":
             self.stats["total_feeds"] += 1
         elif reason == "play":
@@ -231,7 +233,8 @@ class GrowthSystem(QObject):
             today_timestamp = time.mktime(today_date)
             days_diff = (today_timestamp - last_timestamp) / 86400
 
-            if days_diff == 1:
+            # 使用容差比较浮点数，避免精度问题
+            if abs(days_diff - 1) < 0.1:
                 self.stats["daily_streak"] += 1
             elif days_diff > 1:
                 self.stats["daily_streak"] = 1

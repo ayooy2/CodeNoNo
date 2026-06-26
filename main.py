@@ -904,6 +904,10 @@ class CodeNoNo(QWidget):
                 self.reminder_system.check_timer.stop()
             if hasattr(self, 'anim_manager') and hasattr(self.anim_manager, 'timer'):
                 self.anim_manager.timer.stop()
+            if hasattr(self, 'festival_system') and hasattr(self.festival_system, 'check_timer'):
+                self.festival_system.check_timer.stop()
+            if hasattr(self, 'random_event_system') and hasattr(self.random_event_system, 'trigger_timer'):
+                self.random_event_system.trigger_timer.stop()
             if hasattr(self, 'bubble'):
                 if hasattr(self.bubble, 'hide_timer'):
                     self.bubble.hide_timer.stop()

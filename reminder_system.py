@@ -209,11 +209,15 @@ class ReminderSystem(QObject):
 
     def _check_reminders(self):
         """检查并触发提醒"""
+        has_triggered = False
         for reminder_id, reminder in self.reminders.items():
             if reminder.should_trigger():
                 trigger_data = reminder.trigger()
                 self.reminder_triggered.emit(trigger_data)
-                self._save_reminders()
+                has_triggered = True
+        # 循环外统一保存一次
+        if has_triggered:
+            self._save_reminders()
 
     def add_reminder(self, reminder_id, name, message, icon="⏰",
                      interval_minutes=30, enabled=True, sound=True):
