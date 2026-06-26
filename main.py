@@ -337,6 +337,10 @@ class CodeNoNo(QWidget):
         # 成就系统
         self.achievement_system = AchievementSystem(self.base_path / "data" / "achievements.json")
         self.achievement_system.achievement_unlocked.connect(self._on_achievement_unlocked)
+        # 情绪变化时同步 max_happiness 到成就系统（用于情绪大师成就）
+        self.emotion.emotion_changed.connect(
+            lambda state, values: self.achievement_system.update_happiness(int(values.get("happiness", 0)))
+        )
 
         # 数据管理器
         self.data_manager = DataManager(self.base_path)
