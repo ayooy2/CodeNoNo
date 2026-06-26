@@ -4,6 +4,7 @@
 """
 
 import json
+import os
 import random
 import time
 from pathlib import Path
@@ -226,7 +227,7 @@ class RandomEventSystem(QObject):
                 print(f"[RandomEvent] 加载数据失败: {e}")
 
     def _save_data(self):
-        """保存数据"""
+        """保存数据（原子写入）"""
         try:
             self.data_path.parent.mkdir(parents=True, exist_ok=True)
             data = {
@@ -234,10 +235,19 @@ class RandomEventSystem(QObject):
                 "last_trigger_time": self.last_trigger_time,
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
-            with open(self.data_path, 'w', encoding='utf-8') as f:
+            tmp_path = str(self.data_path) + ".tmp"
+            with open(tmp_path, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
+            os.replace(tmp_path, str(self.data_path))
         except Exception as e:
             print(f"[RandomEvent] 保存数据失败: {e}")
+            # 清理可能残留的临时文件
+            try:
+                tmp_path = str(self.data_path) + ".tmp"
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except Exception:
+                pass
 
     def update_stats(self, **kwargs):
         """更新统计数据"""
