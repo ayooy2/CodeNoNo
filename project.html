@@ -372,7 +372,7 @@
     <div class="header-row">
       <div>
         <h1>CodeNoNo 桌宠</h1>
-        <p>基于 Dqd02/CodeX_Pet_NoNo · Python + PyQt5 · 最后更新 2026-06-23</p>
+        <p>基于 Dqd02/CodeX_Pet_NoNo · Python + PyQt5 · 最后更新 2026-06-25</p>
       </div>
       <span class="pill pill-green">开发中</span>
     </div>
@@ -822,6 +822,16 @@
   <div class="section">
     <div class="section-head">更新日志</div>
     <div class="log-card">
+
+      <div class="log-entry">
+        <div class="log-time">06-25<br>00:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-fix">修复</span>数据保存改用原子写入，防止写入中断导致数据丢失</h3>
+          <p>emotion_system.py、growth_system.py、achievement_system.py、reminder_system.py
+             的保存方法统一改用原子写入模式：先写入临时文件（.tmp后缀），成功后用 os.replace() 原子替换目标文件；
+             写入失败时自动清理临时文件，不影响原数据文件。</p>
+        </div>
+      </div>
 
       <div class="log-entry">
         <div class="log-time">06-24<br>01:00</div>
