@@ -13,7 +13,7 @@
         "exp": 10
       },
       "unlocked": true,
-      "unlock_time": "2026-06-25 13:17:17",
+      "unlock_time": "2026-06-25 13:32:45",
       "progress": 100
     },
     "click_master": {
@@ -30,7 +30,7 @@
       },
       "unlocked": false,
       "unlock_time": null,
-      "progress": 4.0
+      "progress": 5.0
     },
     "feed_lover": {
       "id": "feed_lover",
@@ -46,7 +46,7 @@
       },
       "unlocked": false,
       "unlock_time": null,
-      "progress": 0.0
+      "progress": 4.0
     },
     "play_partner": {
       "id": "play_partner",
@@ -62,7 +62,7 @@
       },
       "unlocked": false,
       "unlock_time": null,
-      "progress": 0.0
+      "progress": 3.3333333333333335
     },
     "chat_friend": {
       "id": "chat_friend",
@@ -221,7 +221,7 @@
         "exp": 20
       },
       "unlocked": true,
-      "unlock_time": "2026-06-25 13:17:17",
+      "unlock_time": "2026-06-25 13:32:45",
       "progress": 100
     },
     "night_owl": {
@@ -237,7 +237,7 @@
         "exp": 20
       },
       "unlocked": true,
-      "unlock_time": "2026-06-25 13:17:17",
+      "unlock_time": "2026-06-25 13:32:45",
       "progress": 100
     },
     "mood_master": {
@@ -258,9 +258,9 @@
     }
   },
   "stats": {
-    "total_clicks": 4,
-    "total_feeds": 0,
-    "total_plays": 0,
+    "total_clicks": 5,
+    "total_feeds": 2,
+    "total_plays": 1,
     "total_talks": 2,
     "days_together": 0,
     "daily_streak": 0,
@@ -269,5 +269,5 @@
     "max_happiness": 0,
     "level": 2
   },
-  "timestamp": "2026-06-25 13:17:26"
+  "timestamp": "2026-06-25 13:33:07"
 }

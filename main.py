@@ -631,6 +631,7 @@ class CodeNoNo(QWidget):
                 config=self.config,
                 skin_manager=getattr(self, 'skin_mgr', None),
                 sound_manager=getattr(self, 'sound', None),
+                reminder_system=getattr(self, 'reminder_system', None),
                 parent=self
             )
             self.settings_dlg.settings_changed.connect(self._on_settings_changed)
@@ -890,6 +891,7 @@ class CodeNoNo(QWidget):
             self.chat_dialog = ChatDialog(
                 ai_chat=self.ai_chat,
                 ai_brain=self.ai_brain,
+                emotion_system=self.emotion,
                 parent=self
             )
             self.chat_dialog.message_sent.connect(self._on_chat_message)
@@ -931,6 +933,8 @@ class CodeNoNo(QWidget):
                 growth_system=self.growth,
                 skin_shop=getattr(self, 'skin_shop', None),
                 achievement_system=getattr(self, 'achievement_system', None),
+                config=self.config,
+                state_ref=lambda: self.current_state,
                 parent=self
             )
             self.status_panel.panel_closed.connect(self._on_status_panel_closed)
@@ -1157,31 +1161,77 @@ class CodeNoNo(QWidget):
                 duration
             )
 
+    def _on_feed_cooldown_end(self):
+        """喂食冷却结束"""
+        self._feed_cooldown_active = False
+
     def _on_feed(self):
-        """喂食操作 - 恢复饱食度、提升心情、奖励金币和经验"""
+        """喂食操作 - 随机食物、饱食度恢复、详细反馈、冷却限制"""
+        # 冷却检查：10秒内不能重复喂食
+        if self._feed_cooldown_active:
+            self.show_chat("还在消化中~ 等一会儿再喂吧", 2000)
+            return
+
+        # 饱食度检查：已经很饱了不再喂
+        hunger_now = self.emotion.get_value("hunger") if hasattr(self, 'emotion') else 0
+        if hunger_now >= 90:
+            self.show_chat("已经很饱了~ 吃不下了", 2500)
+            self.set_state("happy")
+            QTimer.singleShot(2000, lambda: self.set_state("idle"))
+            return
+
+        # 随机选择食物
+        food = random.choice(FEED_FOODS)
+        food_emoji = food["emoji"]
+        food_name = food["name"]
+
+        # 播放 eat 动画和音效
         self.set_state("eat")
         self.play_sound("feed")
 
-        # 记录喂食前的饱食度，用于计算实际恢复量
+        # 记录喂食前的四维情绪值
+        happiness_before = self.emotion.get_value("happiness") if hasattr(self, 'emotion') else 0
+        energy_before = self.emotion.get_value("energy") if hasattr(self, 'emotion') else 0
         hunger_before = self.emotion.get_value("hunger") if hasattr(self, 'emotion') else 0
+        affection_before = self.emotion.get_value("affection") if hasattr(self, 'emotion') else 0
 
         # 应用情绪效果（饱食度+30, 心情+5, 精力+5）
         self.apply_emotion_effect("feed")
 
-        # 计算实际恢复量（受上限100约束）
+        # 额外增加少量亲密度（喂食也是一种关爱）
+        if hasattr(self, 'emotion'):
+            self.emotion.set_value("affection", self.emotion.get_value("affection") + 2)
+
+        # 记录喂食后的四维情绪值
+        happiness_after = self.emotion.get_value("happiness") if hasattr(self, 'emotion') else 0
+        energy_after = self.emotion.get_value("energy") if hasattr(self, 'emotion') else 0
         hunger_after = self.emotion.get_value("hunger") if hasattr(self, 'emotion') else 0
-        hunger_restored = max(0, int(hunger_after - hunger_before))
+        affection_after = self.emotion.get_value("affection") if hasattr(self, 'emotion') else 0
 
-        # 构建效果提示
+        # 计算实际变化量（受上限100约束）
+        hunger_gained = max(0, int(hunger_after - hunger_before))
+        happiness_gained = max(0, int(happiness_after - happiness_before))
+        energy_gained = max(0, int(energy_after - energy_before))
+        affection_gained = max(0, int(affection_after - affection_before))
+
+        # 构建详细效果提示
         effects_parts = []
-        if hunger_restored > 0:
-            effects_parts.append(f"+{hunger_restored}饱食")
-        effects_parts.append("+5心情")
-        effects_parts.append("+5精力")
-        effect_text = ", ".join(effects_parts)
+        if hunger_gained > 0:
+            effects_parts.append(f"饱食+{hunger_gained}")
+        if happiness_gained > 0:
+            effects_parts.append(f"心情+{happiness_gained}")
+        if energy_gained > 0:
+            effects_parts.append(f"体力+{energy_gained}")
+        if affection_gained > 0:
+            effects_parts.append(f"亲密+{affection_gained}")
+        effect_text = ", ".join(effects_parts) if effects_parts else "满足！"
 
-        # 显示恢复效果气泡
-        self.show_chat(f"好好吃！{effect_text}", 2500)
+        # 显示食物名称 + 详细效果气泡
+        self.show_chat(f"{food_emoji} {food_name}好好吃！{effect_text}", 3000)
+
+        # 启动10秒冷却
+        self._feed_cooldown_active = True
+        self._feed_cooldown_timer.start(10000)
 
         # 奖励经验
         if hasattr(self, 'growth'):
