@@ -824,6 +824,16 @@
     <div class="log-card">
 
       <div class="log-entry">
+        <div class="log-time">06-25<br>14:50</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-fix">修复</span>修复 PetStateMachine 被绕过的问题</h3>
+          <p>animation_manager.py 的 PetStateMachine 添加 STATE_ALIAS 映射（main.py 状态名到状态机状态名）、
+             can_transition() 转换检查和 set_state_direct() 同步方法；main.py 的 set_state() 集成状态机检查，
+             添加 priority 参数（normal 检查并记录日志，high 跳过检查），手势召唤/拖拽/边缘回归等高优先级场景使用 priority=high。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
         <div class="log-time">06-25<br>02:00</div>
         <div class="log-body">
           <h3><span class="log-tag lt-fix">修复</span>修复聊天气泡中文宽度计算不准的问题</h3>
