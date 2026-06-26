@@ -243,10 +243,63 @@ class PetStateMachine:
         "rest":      ("*", "idle"),
     }
 
+    # main.py 的动画状态名 → 状态机状态名 映射
+    STATE_ALIAS = {
+        "idle":          "idle",
+        "running-right": "walk",
+        "running-left":  "walk",
+        "waving":        "wave",
+        "jumping":       "play",
+        "failed":        "sad",
+        "waiting":       "think",
+        "running":       "happy",
+        "review":        "eat",
+    }
+
     def __init__(self, animation_manager: AnimationManager):
         self.anim_manager = animation_manager
         self.current_state = "idle"
         self.state_history = []
+
+    def normalize_state(self, state_name: str) -> str:
+        """将 main.py 的状态名映射为状态机状态名"""
+        return self.STATE_ALIAS.get(state_name, state_name)
+
+    def can_transition(self, from_state: str, to_state: str) -> bool:
+        """检查从 from_state 到 to_state 是否存在允许的转换规则
+
+        返回 True 表示有匹配的转换规则；False 表示没有明确规则（不一定禁止）。
+        """
+        # 先做别名归一化
+        from_sm = self.normalize_state(from_state)
+        to_sm = self.normalize_state(to_state)
+
+        # 相同状态总是允许
+        if from_sm == to_sm:
+            return True
+
+        # 检查所有转换规则
+        for _event, (source, target) in self.TRANSITIONS.items():
+            source_ok = (source == "*" or source == from_sm)
+            target_ok = (target == to_sm)
+            if source_ok and target_ok:
+                return True
+
+        return False
+
+    def set_state_direct(self, state_name: str):
+        """直接设置状态机内部状态（不触发动画切换，仅同步跟踪）
+
+        用于 main.py 的 set_state 在切换动画后同步状态机。
+        """
+        sm_state = self.normalize_state(state_name)
+        if sm_state in self.STATES:
+            # 记录历史
+            if self.current_state != sm_state:
+                self.state_history.append(self.current_state)
+                if len(self.state_history) > 10:
+                    self.state_history.pop(0)
+            self.current_state = sm_state
 
     def trigger(self, event: str) -> bool:
         """触发状态转换"""

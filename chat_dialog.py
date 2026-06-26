@@ -50,8 +50,6 @@ class MessageBubble(QWidget):
     def _update_size(self):
         """根据文本内容更新气泡尺寸"""
         font = QFont("Microsoft YaHei", 11)
-        fm = self.fontMetrics()
-        # 使用 QFontMetrics 计算文本宽度
         from PyQt5.QtGui import QFontMetrics
         metrics = QFontMetrics(font)
         max_bubble_width = 260

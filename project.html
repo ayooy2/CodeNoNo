@@ -824,6 +824,15 @@
     <div class="log-card">
 
       <div class="log-entry">
+        <div class="log-time">06-25<br>02:00</div>
+        <div class="log-body">
+          <h3><span class="log-tag lt-fix">修复</span>修复聊天气泡中文宽度计算不准的问题</h3>
+          <p>main.py 的 ChatBubble 和 chat_dialog.py 的 MessageBubble 使用 QFontMetrics.horizontalAdvance() 替代 len(text)*14 的粗糙计算，
+             正确处理中文字符宽度（约为英文字符 1.7 倍）；reminder_system.py 的 from_dict 增加必填字段校验，防止数据异常时崩溃。</p>
+        </div>
+      </div>
+
+      <div class="log-entry">
         <div class="log-time">06-25<br>01:00</div>
         <div class="log-body">
           <h3><span class="log-tag lt-fix">修复</span>修复 AI 对话模块 API 调用无超时导致线程永久阻塞的问题</h3>

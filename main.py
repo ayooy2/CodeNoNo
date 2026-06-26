@@ -10,7 +10,7 @@ import random
 import json
 from pathlib import Path
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QMenu, QAction, QMessageBox, QGraphicsDropShadowEffect, QSystemTrayIcon
-from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QPolygon, QPixmap, QIcon
+from PyQt5.QtGui import QMovie, QPainter, QColor, QPen, QFont, QFontMetrics, QPolygon, QPixmap, QIcon
 from PyQt5.QtCore import Qt, QTimer, QSize, QRect, QPoint
 
 from gesture import GestureDetector
@@ -127,9 +127,12 @@ class ChatBubble(QWidget):
         else:
             self.direction = "top"
 
-        text_width = max(80, min(len(text) * 14 + 30, 200))
-        bubble_w = text_width + 20
-        bubble_h = 40
+        # 使用 QFontMetrics 计算实际文本宽度（正确处理中文字符）
+        font = QFont("Microsoft YaHei", 10)
+        metrics = QFontMetrics(font)
+        text_width = metrics.horizontalAdvance(text)
+        bubble_w = max(100, min(text_width + 50, 250))
+        bubble_h = max(40, metrics.height() + 20)
 
         if self.direction == "top":
             bx = pet_x + pet_w / 2 - bubble_w / 2

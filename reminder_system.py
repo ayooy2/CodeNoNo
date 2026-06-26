@@ -81,6 +81,12 @@ class Reminder:
     @classmethod
     def from_dict(cls, data):
         """从字典创建"""
+        if not isinstance(data, dict):
+            raise ValueError(f"提醒数据必须是字典，实际类型: {type(data)}")
+        # 必填字段校验
+        for field in ("id", "name", "message"):
+            if field not in data:
+                raise ValueError(f"提醒数据缺少必填字段: {field}")
         reminder = cls(
             reminder_id=data["id"],
             name=data["name"],
