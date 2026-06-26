@@ -186,7 +186,10 @@ class ReminderSystem(QObject):
                 with open(self.data_path, 'r', encoding='utf-8') as f:
                     data = json.load(f)
                     for reminder_id, reminder_data in data.items():
-                        self.reminders[reminder_id] = Reminder.from_dict(reminder_data)
+                        try:
+                            self.reminders[reminder_id] = Reminder.from_dict(reminder_data)
+                        except Exception as e:
+                            print(f"[Reminder] 加载单条提醒失败 {reminder_id}: {e}")
             except Exception as e:
                 print(f"[Reminder] 加载提醒失败: {e}")
 

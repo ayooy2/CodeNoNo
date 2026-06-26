@@ -253,6 +253,9 @@ class CodeNoNo(QWidget):
         self._last_click_time = 0
         self._click_cooldown = 0.5
 
+        # 退出标志（防止 QTimer.singleShot 回调访问已销毁对象）
+        self._quitting = False
+
         # 恢复idle状态的定时器（可取消，避免动画冲突）
         self._restore_idle_timer = QTimer()
         self._restore_idle_timer.setSingleShot(True)
@@ -380,6 +383,14 @@ class CodeNoNo(QWidget):
 
         # 设置对话框（延迟创建）
         self.settings_dlg = None
+
+        # 应用保存的配置到运行中的组件
+        opacity = self.config.get("opacity", 100)
+        if opacity != 100:
+            self.setWindowOpacity(opacity / 100)
+        if hasattr(self, 'sound') and self.sound:
+            self.sound.set_enabled(self.config.get("sound_enabled", True))
+            self.sound.set_volume(self.config.get("sound_volume", 0.5))
 
         screen = get_screen_geometry()
         # 将窗口放在屏幕中央
@@ -632,7 +643,7 @@ class CodeNoNo(QWidget):
 
     def show_ai_reply(self, reply):
         """显示 AI 回复 - 通过 QTimer 调度回主线程确保线程安全"""
-        QTimer.singleShot(0, lambda: self._do_show_ai_reply(reply))
+        QTimer.singleShot(0, lambda: self._do_show_ai_reply(reply) if not self._quitting else None)
 
     def _do_show_ai_reply(self, reply):
         """在主线程中显示 AI 回复"""
@@ -909,6 +920,7 @@ class CodeNoNo(QWidget):
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
         if reply == QMessageBox.Yes:
+            self._quitting = True
             # 停止所有定时器
             if hasattr(self, '_move_timer'):
                 self._move_timer.stop()
@@ -939,6 +951,10 @@ class CodeNoNo(QWidget):
                     self.bubble.hide_timer.stop()
                 if hasattr(self.bubble, 'fade_timer'):
                     self.bubble.fade_timer.stop()
+            if hasattr(self, 'perf_optimizer') and hasattr(self.perf_optimizer, 'monitor_timer'):
+                self.perf_optimizer.monitor_timer.stop()
+            if hasattr(self, 'scene_perception') and hasattr(self.scene_perception, 'check_timer'):
+                self.scene_perception.check_timer.stop()
 
             # 停止手势检测
             if hasattr(self, 'gesture'):
@@ -949,6 +965,16 @@ class CodeNoNo(QWidget):
                 self.emotion.save()
             if hasattr(self, 'growth'):
                 self.growth.save()
+            if hasattr(self, 'achievement_system'):
+                self.achievement_system._save_data()
+            if hasattr(self, 'random_event_system'):
+                self.random_event_system._save_data()
+            if hasattr(self, 'festival_system'):
+                self.festival_system._save_data()
+            if hasattr(self, 'reminder_system'):
+                self.reminder_system._save_reminders()
+            if hasattr(self, 'config'):
+                self._save_config()
 
             # 释放QMovie资源
             if hasattr(self, 'movies'):
@@ -1003,7 +1029,7 @@ class CodeNoNo(QWidget):
         self.play_sound("happy")
         # 显示奖励信息
         if reward and "message" in reward:
-            QTimer.singleShot(3500, lambda: self.show_chat(reward["message"], 3000))
+            QTimer.singleShot(3500, lambda: self.show_chat(reward["message"], 3000) if not self._quitting else None)
 
     def _on_exp_gained(self, amount, reason):
         """获得经验值回调 - 更新成就系统中的等级统计"""
@@ -1134,9 +1160,10 @@ class CodeNoNo(QWidget):
         if hasattr(self, 'growth'):
             growth_stats = self.growth.get_stats()
             stats.update(growth_stats)
+            stats["level"] = self.growth.get_level()
         # 更新随机事件系统的stats
         if stats:
-            self.random_event_system.update_stats(stats)
+            self.random_event_system.update_stats(**stats)
 
     def _on_random_event(self, event_data):
         """随机事件回调"""
@@ -1149,9 +1176,11 @@ class CodeNoNo(QWidget):
         self.show_chat(f"{icon} {description}", 4000)
 
         # 应用效果
-        if "happiness" in effects and hasattr(self, 'emotion'):
-            self.emotion.set_value("happiness",
-                                   self.emotion.get_value("happiness") + effects["happiness"])
+        if hasattr(self, 'emotion'):
+            for dim in ("happiness", "energy", "hunger", "affection"):
+                if dim in effects:
+                    self.emotion.set_value(dim,
+                                           self.emotion.get_value(dim) + effects[dim])
         if "exp" in effects and hasattr(self, 'growth'):
             self.growth.add_exp(effects["exp"], "event")
 
@@ -1171,12 +1200,12 @@ class CodeNoNo(QWidget):
         """用户状态变化回调"""
         if state == "away":
             # 用户离开，显示想念消息
-            QTimer.singleShot(5000, lambda: self.show_chat("你去哪里了？我好想你~", 3000))
+            QTimer.singleShot(5000, lambda: self.show_chat("你去哪里了？我好想你~", 3000) if not self._quitting else None)
         elif state == "idle":
             # 用户空闲，可以主动说话
             message = self.scene_perception.get_status_message()
             if message:
-                QTimer.singleShot(10000, lambda: self.show_chat(message, 3000))
+                QTimer.singleShot(10000, lambda: self.show_chat(message, 3000) if not self._quitting else None)
 
     def _on_time_context_changed(self, context):
         """时间上下文变化回调"""
@@ -1478,6 +1507,11 @@ class CodeNoNo(QWidget):
     def leaveEvent(self, event):
         """鼠标离开"""
         self.setCursor(Qt.ArrowCursor)
+        # 清理拖拽状态，避免鼠标离开窗口后状态卡住
+        if self._right_dragging:
+            self._right_dragging = False
+            self._right_drag_start = None
+            self.set_state("idle")
 
 
 def kill_old_instance():
