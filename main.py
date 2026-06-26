@@ -423,14 +423,31 @@ class CodeNoNo(QWidget):
                 movie.frameChanged.connect(lambda f, s=state_name: self.on_frame_changed(s, f))
                 self.movies[state_name] = movie
 
-    def set_state(self, state_name, track_play=False):
-        """设置动画状态"""
+    def set_state(self, state_name, track_play=False, priority="normal"):
+        """设置动画状态
+
+        Args:
+            state_name: 目标状态名
+            track_play: 是否跟踪播放次数
+            priority: 优先级 - "normal" 会检查状态机规则并记录日志，
+                      "high" 跳过状态机检查（用于手势召唤、拖拽释放等强制场景）
+        """
+        # ---- 状态机转换检查（仅 normal 优先级） ----
+        if priority != "high" and self.current_state != state_name:
+            allowed = self.state_machine.can_transition(self.current_state, state_name)
+            if not allowed:
+                from_sm = self.state_machine.normalize_state(self.current_state)
+                to_sm = self.state_machine.normalize_state(state_name)
+                print(f"[StateMachine] 无明确转换规则: {self.current_state}({from_sm}) -> {state_name}({to_sm})，仍然执行")
+
         # Lottie 模式
         if self.use_lottie:
             lottie_state = LOTTIE_STATES.get(state_name, state_name)
             if self.anim_manager.has_state(lottie_state):
                 self.anim_manager.set_state(lottie_state)
                 self.current_state = state_name
+                # 同步状态机内部状态
+                self.state_machine.set_state_direct(state_name)
                 if track_play:
                     self._play_count = 0
                     self._is_playing_action = True
@@ -451,6 +468,8 @@ class CodeNoNo(QWidget):
         self.current_movie = self.movies[state_name]
         self.label.setMovie(self.current_movie)
         self.current_movie.start()
+        # 同步状态机内部状态
+        self.state_machine.set_state_direct(state_name)
 
         if track_play:
             self._play_count = 0
@@ -514,11 +533,11 @@ class CodeNoNo(QWidget):
         dx = abs(target_x - self.x())
         if dx < 100:
             # 距离近，用 idle 移动
-            self.set_state("idle")
+            self.set_state("idle", priority="high")
         elif target_x > self.x():
-            self.set_state("running-right")
+            self.set_state("running-right", priority="high")
         else:
-            self.set_state("running-left")
+            self.set_state("running-left", priority="high")
 
     def _move_step(self):
         """每帧移动一小步（60fps）"""
@@ -534,7 +553,7 @@ class CodeNoNo(QWidget):
         if abs(dx) < 4 and abs(dy) < 4:
             self.move(tx, ty)
             self._move_target = None
-            self.set_state("waiting")
+            self.set_state("waiting", priority="high")
             self.show_chat("等待指示...")
             self._gesture_calling = False
             return
@@ -589,9 +608,9 @@ class CodeNoNo(QWidget):
 
         # 判断动画方向
         if target_x > x:
-            self.set_state("running-right")
+            self.set_state("running-right", priority="high")
         else:
-            self.set_state("running-left")
+            self.set_state("running-left", priority="high")
 
     def on_gesture_status(self, status):
         """手势检测状态（调试用）"""
@@ -718,7 +737,7 @@ class CodeNoNo(QWidget):
         was_hidden = self._is_hidden
         self._is_hidden = is_hidden
         if was_hidden and not self._is_hidden:
-            self.set_state("idle")
+            self.set_state("idle", priority="high")
 
     # ==================== 鼠标事件 ====================
 
@@ -747,9 +766,9 @@ class CodeNoNo(QWidget):
             dx = curr_pos.x() - self._last_drag_pos.x()
 
             if dx > 2 and self.current_state != "running-right":
-                self.set_state("running-right")
+                self.set_state("running-right", priority="high")
             elif dx < -2 and self.current_state != "running-left":
-                self.set_state("running-left")
+                self.set_state("running-left", priority="high")
 
             self._last_drag_pos = curr_pos
 
@@ -771,7 +790,7 @@ class CodeNoNo(QWidget):
                 self._right_dragging = False
                 self.check_hidden()
                 self.check_edge_position()  # 拖拽结束后检查边缘
-                self.set_state("idle")
+                self.set_state("idle", priority="high")
                 self.play_sound("drop")
             else:
                 self.show_menu(event.globalPos())
@@ -954,7 +973,7 @@ class CodeNoNo(QWidget):
             "neutral": "idle",
         }
         animation = state_animation_map.get(state, "idle")
-        self.set_state(animation)
+        self.set_state(animation, priority="high")
         # 显示状态气泡
         state_messages = {
             "happy": "好开心呀！",
@@ -1066,7 +1085,7 @@ class CodeNoNo(QWidget):
             self.play_sound("greeting")
 
         # 切换到提醒动画
-        self.set_state("waving")
+        self.set_state("waving", priority="high")
         self._schedule_restore_idle(3000)
 
     def _on_achievement_unlocked(self, achievement_data):
@@ -1075,7 +1094,7 @@ class CodeNoNo(QWidget):
         icon = achievement_data.get("icon", "🏆")
         self.show_chat(f"{icon} 解锁成就: {name}！", 4000)
         self.play_sound("happy")
-        self.set_state("happy")
+        self.set_state("happy", priority="high")
         self._schedule_restore_idle(3000)
 
     def _on_festival_detected(self, festival_data):
@@ -1085,7 +1104,7 @@ class CodeNoNo(QWidget):
         message = festival_data.get("message", f"{icon} {name}快乐！")
         self.show_chat(message, 5000)
         self.play_sound("happy")
-        self.set_state("happy")
+        self.set_state("happy", priority="high")
         self._schedule_restore_idle(3000)
 
     def _on_festival_reward(self, reward_data):
@@ -1135,12 +1154,12 @@ class CodeNoNo(QWidget):
         # 根据事件类型播放不同动画和音效
         if category == "positive":
             self.play_sound("happy")
-            self.set_state("happy")
+            self.set_state("happy", priority="high")
         elif category == "negative":
             self.play_sound("sad")
-            self.set_state("sad")
+            self.set_state("sad", priority="high")
         else:
-            self.set_state("idle")
+            self.set_state("idle", priority="high")
 
         self._schedule_restore_idle(3000)
 
