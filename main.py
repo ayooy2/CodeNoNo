@@ -265,7 +265,7 @@ class CodeNoNo(QWidget):
         self._move_target = None
         self._move_timer = QTimer()
         self._move_timer.timeout.connect(self._move_step)
-        self._move_timer.start(16)  # ~60fps
+        # 移动定时器按需启动，避免空转浪费CPU
 
         # 边缘回归：非边缘区域 8 秒后移动到最近竖向边缘
         self._edge_margin = 50  # 边缘判定距离
@@ -527,6 +527,7 @@ class CodeNoNo(QWidget):
         target_y = screen.top() + 20
 
         self._move_target = QPoint(target_x, target_y)
+        self._move_timer.start(16)  # 启动移动定时器
         self.show_chat("来了！")
 
         # 判断距离：靠近中间用 idle，较远用 walk
@@ -553,6 +554,7 @@ class CodeNoNo(QWidget):
         if abs(dx) < 4 and abs(dy) < 4:
             self.move(tx, ty)
             self._move_target = None
+            self._move_timer.stop()  # 到达目标，停止移动定时器
             self.set_state("waiting", priority="high")
             self.show_chat("等待指示...")
             self._gesture_calling = False
@@ -604,6 +606,7 @@ class CodeNoNo(QWidget):
             target_x = right_edge
 
         self._move_target = QPoint(target_x, y)
+        self._move_timer.start(16)  # 启动移动定时器
         self.show_chat("回到边上~")
 
         # 判断动画方向
@@ -676,11 +679,19 @@ class CodeNoNo(QWidget):
         return default
 
     def _save_config(self):
-        """保存配置文件"""
+        """保存配置文件（原子写入）"""
+        config_path = self.base_path / "config.json"
+        tmp_path = str(config_path) + '.tmp'
         try:
-            with open(self.base_path / "config.json", 'w', encoding='utf-8') as f:
+            with open(tmp_path, 'w', encoding='utf-8') as f:
                 json.dump(self.config, f, ensure_ascii=False, indent=2)
+            os.replace(tmp_path, config_path)
         except Exception as e:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except Exception:
+                    pass
             print(f"[Config] 保存失败: {e}")
 
     def open_settings(self):
@@ -1477,29 +1488,30 @@ class CodeNoNo(QWidget):
 
 
 def kill_old_instance():
-    """查找并关闭旧的CodeNoNo进程"""
+    """查找并关闭旧的CodeNoNo进程（仅通过窗口标题匹配）"""
     import subprocess
     try:
         # 获取当前进程ID
         import os
         current_pid = os.getpid()
 
-        # 查找所有python进程
+        # 通过wmic查找包含CodeNoNo的python进程（更精确）
         result = subprocess.run(
-            ['tasklist', '/FI', 'IMAGENAME eq python.exe', '/FO', 'CSV', '/NH'],
+            ['wmic', 'process', 'where',
+             f"(Name='python.exe' AND CommandLine LIKE '%main.py%' AND ProcessId!={current_pid})",
+             'get', 'ProcessId', '/format:csv'],
             capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW
         )
 
         killed = False
         for line in result.stdout.strip().split('\n'):
-            if not line.strip():
+            if not line.strip() or 'Node' in line:
                 continue
-            parts = line.replace('"', '').split(',')
+            parts = line.split(',')
             if len(parts) >= 2:
                 try:
-                    pid = int(parts[1])
-                    if pid != current_pid:
-                        # 尝试关闭这个进程
+                    pid = int(parts[-1].strip())
+                    if pid != current_pid and pid > 0:
                         subprocess.run(
                             ['taskkill', '/F', '/PID', str(pid)],
                             capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW

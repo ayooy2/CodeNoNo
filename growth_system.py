@@ -133,7 +133,9 @@ class GrowthSystem(QObject):
         return self.STAGES[stage]["description"]
 
     def add_exp(self, amount, reason=""):
-        """添加经验值"""
+        """添加经验值（只接受正数）"""
+        if amount <= 0:
+            return
         old_level = self.level
         self.exp += amount
         self.total_exp += amount
@@ -179,8 +181,9 @@ class GrowthSystem(QObject):
         return requirement
 
     def _check_level_up(self, old_level):
-        """检查是否升级"""
-        while True:
+        """检查是否升级（上限999级）"""
+        MAX_LEVEL = 999
+        while self.level < MAX_LEVEL:
             requirement = self._get_exp_requirement(self.level)
             if self.exp >= requirement:
                 self.exp -= requirement
