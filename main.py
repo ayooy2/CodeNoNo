@@ -248,6 +248,11 @@ class CodeNoNo(QWidget):
         self._last_click_time = 0
         self._click_cooldown = 0.5
 
+        # 恢复idle状态的定时器（可取消，避免动画冲突）
+        self._restore_idle_timer = QTimer()
+        self._restore_idle_timer.setSingleShot(True)
+        self._restore_idle_timer.timeout.connect(lambda: self.set_state("idle"))
+
         # 玩耍冷却时间（15秒）
         self._last_play_time = 0
         self._play_cooldown = 15
@@ -446,6 +451,11 @@ class CodeNoNo(QWidget):
         elif state_name == "idle":
             self._play_count = 0
             self._is_playing_action = False
+
+    def _schedule_restore_idle(self, ms):
+        """延迟恢复idle状态，先取消旧的定时器再启动新的，避免动画冲突"""
+        self._restore_idle_timer.stop()
+        self._restore_idle_timer.start(ms)
 
     def on_frame_changed(self, state_name, frame):
         """GIF 帧变化回调（备用模式）"""
@@ -796,7 +806,7 @@ class CodeNoNo(QWidget):
         replies = ["喵~", "嘻嘻", "好开心！", "再摸摸~", "喜欢你！"]
         self.show_chat(random.choice(replies), 1500)
 
-        QTimer.singleShot(2000, lambda: self.set_state("idle"))
+        self._schedule_restore_idle(2000)
 
     def show_menu(self, pos):
         menu = QMenu(self)
@@ -880,6 +890,8 @@ class CodeNoNo(QWidget):
                 self.state_timer.stop()
             if hasattr(self, '_sync_stats_timer'):
                 self._sync_stats_timer.stop()
+            if hasattr(self, '_restore_idle_timer'):
+                self._restore_idle_timer.stop()
 
             # 停止子系统定时器
             if hasattr(self, 'emotion') and hasattr(self.emotion, 'decay_timer'):
@@ -1044,7 +1056,7 @@ class CodeNoNo(QWidget):
 
         # 切换到提醒动画
         self.set_state("waving")
-        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+        self._schedule_restore_idle(3000)
 
     def _on_achievement_unlocked(self, achievement_data):
         """成就解锁回调"""
@@ -1053,7 +1065,7 @@ class CodeNoNo(QWidget):
         self.show_chat(f"{icon} 解锁成就: {name}！", 4000)
         self.play_sound("happy")
         self.set_state("happy")
-        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+        self._schedule_restore_idle(3000)
 
     def _on_festival_detected(self, festival_data):
         """节日检测回调"""
@@ -1063,7 +1075,7 @@ class CodeNoNo(QWidget):
         self.show_chat(message, 5000)
         self.play_sound("happy")
         self.set_state("happy")
-        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+        self._schedule_restore_idle(3000)
 
     def _on_festival_reward(self, reward_data):
         """节日奖励回调"""
@@ -1119,7 +1131,7 @@ class CodeNoNo(QWidget):
         else:
             self.set_state("idle")
 
-        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+        self._schedule_restore_idle(3000)
 
     def _on_user_state_changed(self, state):
         """用户状态变化回调"""
@@ -1269,7 +1281,7 @@ class CodeNoNo(QWidget):
         if hunger_now >= 90:
             self.show_chat("已经很饱了~ 吃不下了", 2500)
             self.set_state("happy")
-            QTimer.singleShot(2000, lambda: self.set_state("idle"))
+            self._schedule_restore_idle(2000)
             return
 
         # 随机选择食物
@@ -1334,7 +1346,7 @@ class CodeNoNo(QWidget):
             self.achievement_system.increment_stat("total_feeds")
             self.achievement_system.check_time_achievements()
 
-        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+        self._schedule_restore_idle(3000)
 
     def _on_play(self):
         """玩耍操作 - 提升快乐度和亲密度、消耗精力、奖励经验"""
@@ -1352,7 +1364,7 @@ class CodeNoNo(QWidget):
         if energy < 20:
             self.show_chat("太累了，需要休息~", 2500)
             self.set_state("sad")
-            QTimer.singleShot(2500, lambda: self.set_state("idle"))
+            self._schedule_restore_idle(2500)
             return
 
         # 心情已经很高检查
@@ -1360,7 +1372,7 @@ class CodeNoNo(QWidget):
         if happiness >= 90:
             self.show_chat("已经很开心啦~", 2500)
             self.set_state("happy")
-            QTimer.singleShot(2500, lambda: self.set_state("idle"))
+            self._schedule_restore_idle(2500)
             return
 
         # 更新冷却时间
@@ -1421,7 +1433,7 @@ class CodeNoNo(QWidget):
             self.achievement_system.increment_stat("total_plays")
             self.achievement_system.check_time_achievements()
 
-        QTimer.singleShot(3000, lambda: self.set_state("idle"))
+        self._schedule_restore_idle(3000)
 
     # ==================== 鼠标悬停 ====================
 
